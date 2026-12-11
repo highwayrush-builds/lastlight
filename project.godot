@@ -2,6 +2,9 @@ config_version=5
 
 [application]
 
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+
 config/name="آخر نور"
 config/description="Co-op survival: one generator, scarce resources, a secret choice every round."
 config/features=PackedStringArray("4.7", "GL Compatibility")
