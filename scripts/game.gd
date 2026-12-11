@@ -67,6 +67,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--story="):
 			Session.story_id = a.split("=")[1]
+	# the browser build carries no flags: it is the story build, and it opens on
+	# the story the phone link is for
+	if Session.story_id == "" and OS.has_feature("web"):
+		Session.story_id = "salma_younes_s1"
 	_build_world()
 	_build_grade()
 	_build_hud()
