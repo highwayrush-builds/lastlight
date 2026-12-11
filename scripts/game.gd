@@ -74,6 +74,14 @@ func _ready() -> void:
 	# the shot path: a second copy here wrote the same frame twice and made the
 	# saved file hard to trust
 	if Session.story_id != "":
+		# the opening frame is the place, not a wall: she stands in the yard
+		# turned to the fuel store, so the first thing he sees is the station
+		if not humans.is_empty():
+			var to_store: Vector3 = Places.FUEL - humans[0].global_position
+			humans[0].yaw = atan2(-to_store.x, -to_store.z)
+			humans[0].rotation.y = humans[0].yaw
+			if humans[0].head:
+				humans[0].head.rotation.x = deg_to_rad(-4.0)
 		_start_story()
 		_maybe_shot()
 		# evidence shots: stand the player at a place and face a direction
