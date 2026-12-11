@@ -478,7 +478,44 @@ func _opening_picture() -> void:
 				return
 
 
+func _title_card() -> void:
+	# the art opens on a near-black night shot: two seconds of the title tells a
+	# player the game loaded, and makes the darkness read as deliberate
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(holder)
+	var title := Label.new()
+	title.text = "آخر نور"
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.text_direction = Control.TEXT_DIRECTION_AUTO
+	title.add_theme_font_override("font", load("res://assets/fonts/Cairo.ttf"))
+	title.add_theme_font_size_override("font_size", 68)
+	title.add_theme_color_override("font_color", Color(0.97, 0.93, 0.85, 1.0))
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.9))
+	title.add_theme_constant_override("outline_size", 8)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(title)
+	var rule := ColorRect.new()
+	rule.color = Color(0.97, 0.93, 0.85, 0.75)
+	rule.set_anchors_preset(Control.PRESET_CENTER)
+	rule.offset_left = -78.0
+	rule.offset_right = 78.0
+	rule.offset_top = 52.0
+	rule.offset_bottom = 53.0
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(rule)
+	var t := create_tween()
+	t.tween_interval(1.3)
+	t.tween_property(holder, "modulate:a", 0.0, 0.7)
+	await t.finished
+	holder.queue_free()
+
+
 func _run() -> void:
+	await _title_card()
 	await get_tree().create_timer(0.3).timeout
 	_opening_picture()
 	_fade_from_black(0.6)
