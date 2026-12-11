@@ -494,6 +494,13 @@ func _title_card() -> void:
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(holder)
+	# the card sits on the opening picture, not on a void: a dark scrim keeps the
+	# words legible and the picture still reads behind them
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.01, 0.01, 0.015, 0.45)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(scrim)
 	var title := Label.new()
 	title.text = "آخر نور"
 	title.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -527,9 +534,15 @@ func _title_card() -> void:
 
 
 func _run() -> void:
+	# the picture is up before the card, so the card fades out onto the story
+	# instead of cutting from black
+	_opening_picture()
+	# a measurement run can show the card again later, once the picture is really
+	# on the glass, so the card-over-picture look can be photographed here
+	if "--cardtest" in OS.get_cmdline_user_args():
+		await get_tree().create_timer(55.0).timeout
 	await _title_card()
 	await get_tree().create_timer(0.3).timeout
-	_opening_picture()
 	_fade_from_black(0.6)
 	_mark("entering prologue")
 	if not _record:
