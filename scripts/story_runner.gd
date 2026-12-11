@@ -182,8 +182,11 @@ func _build_ui() -> void:
 	sbox.add_child(quit_btn)
 
 	var holder := CenterContainer.new()
-	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
-	holder.offset_bottom = -70
+	# the bottom third only: the top two thirds of a picture are the face, and the
+	# text must never stand on it
+	holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	holder.offset_top = -300.0
+	holder.offset_bottom = -26.0
 	ui.add_child(holder)
 
 	choice_box = VBoxContainer.new()
@@ -256,6 +259,25 @@ func _build_ui() -> void:
 	# The spoken line, at the bottom centre: one line at a time, Arabic right to
 	# left, the speaker named in the line itself, and the words taken from the
 	# same script entry that chose the wav so they match it word for word.
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0))
+	grad.set_color(1, Color(0, 0, 0, 0.78))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 8
+	gt.height = 128
+	var scrim := TextureRect.new()
+	scrim.texture = gt
+	scrim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	scrim.offset_top = -170.0
+	scrim.offset_bottom = 0.0
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(scrim)
+
 	sub_label = Label.new()
 	sub_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	sub_label.offset_left = 90.0
@@ -976,6 +998,15 @@ func _ask(options: Array) -> Dictionary:
 	for i in options.size():
 		# The option IS the line he says: no label, no hint of what follows.
 		var b := UI.button(str(options[i].get("line", {}).get("text", "")), 22, 640)
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(0.02, 0.02, 0.03, 0.62)
+		plate.set_corner_radius_all(10)
+		plate.content_margin_left = 18
+		plate.content_margin_right = 18
+		plate.content_margin_top = 10
+		plate.content_margin_bottom = 10
+		for st in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, plate)
 		var idx := i
 		b.pressed.connect(func() -> void: picked = idx)
 		choice_box.add_child(b)
