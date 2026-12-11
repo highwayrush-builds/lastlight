@@ -45,6 +45,10 @@ var _heads: Array = []
 var _prologue_skip := false
 var _skip_btn: Button = null
 var _film: VideoStreamPlayer = null
+var _pic_mode := false
+var _pic_rect: TextureRect = null
+var _pic_tween: Tween = null
+var _file_to_pic: Dictionary = {}
 var _settings_btn: Button = null
 var _settings_panel: PanelContainer = null
 
@@ -66,8 +70,20 @@ func _ready() -> void:
 			Engine.time_scale = float(a.split("=")[1])
 	_auto_t0 = Time.get_ticks_msec() / 1000.0
 	_build_ui()
+	if "--pictures" in OS.get_cmdline_user_args():
+		_pic_mode = true
+		_build_picture_layer()
 	_load_story()
+	if _pic_mode:
+		_build_picture_map()
 	_spawn_companion()
+	if "--choicetest" in OS.get_cmdline_user_args():
+		# a still of a real choice sitting on its picture
+		var first: Dictionary = (story["beats"][0] if story is Dictionary else {})
+		fade.color = Color(0, 0, 0, 0)
+		_set_picture_for("03_open_c1.wav")
+		_ask(first.get("choice", []))
+		return
 	if "--subtest" in OS.get_cmdline_user_args():
 		# a known string with a number in it: if the run is reversed, the digits
 		# land on the wrong side of the name and the still shows it
@@ -261,6 +277,7 @@ func _build_ui() -> void:
 
 
 func _demo_line(fname: String) -> void:
+	_set_picture_for(fname)
 	fade.color = Color(0, 0, 0, 0)
 	for b in beats:
 		for l in b.get("lines", []):
@@ -662,7 +679,74 @@ func _set_mission(text: String) -> void:
 		print("  mission ", text)
 
 
+func _build_picture_layer() -> void:
+	# The story as pictures: one full-screen frame per beat, the voices and the
+	# subtitles exactly as they are in 3D, and a slow push so the frame breathes.
+	var layer := CanvasLayer.new()
+	layer.layer = -10
+	add_child(layer)
+	_pic_rect = TextureRect.new()
+	_pic_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pic_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pic_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_pic_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_pic_rect)
+	_pic_rect.resized.connect(func() -> void:
+		_pic_rect.pivot_offset = _pic_rect.size * 0.5)
+
+
+func _build_picture_map() -> void:
+	# The real frames, keyed by line id, generated from the set's story_order.txt.
+	# The frames are JPEGs and keep their .jpg names: a renamed file fails a loader
+	# that trusts the extension.
+	_file_to_pic.clear()
+	var map: Dictionary = preload("res://scripts/picture_map.gd").MAP
+	for lid in map.keys():
+		var f: String = str(map[lid])
+		if ResourceLoader.exists("res://assets/pictures/" + f):
+			_file_to_pic[str(lid) + ".wav"] = "res://assets/pictures/" + f
+	if story is Dictionary:
+		var beats: Array = story.get("beats", [])
+		for i in beats.size():
+			var b: Dictionary = beats[i]
+			var files: Array = []
+			for l in b.get("lines", []):
+				files.append(str(l.get("file", "")))
+			for o in b.get("choice", []):
+				files.append(str(o.get("line", {}).get("file", "")))
+			for o in b.get("options", []):
+				files.append(str(o.get("line", {}).get("file", "")))
+				for r in o.get("replies", []):
+					files.append(str(r.get("file", "")))
+			for f2 in files:
+				if f2 != "" and not _file_to_pic.has(f2):
+					# no frame built yet for this beat: hold the last one rather
+					# than showing a hole
+					_file_to_pic[f2] = ""
+
+
+func _set_picture_for(fname: String) -> void:
+	if not _pic_mode or _pic_rect == null:
+		return
+	var path: String = str(_file_to_pic.get(fname, ""))
+	if path == "" or not ResourceLoader.exists(path):
+		# the frames stop at beat 8: keep the last picture up and let the line play
+		return
+	var tex: Texture2D = load(path)
+	if tex == null:
+		return
+	if _pic_rect.texture != tex:
+		_pic_rect.texture = tex
+		# a slow push in, restarted per picture, so no two frames sit dead still
+		_pic_rect.scale = Vector2.ONE
+		if _pic_tween and _pic_tween.is_valid():
+			_pic_tween.kill()
+		_pic_tween = create_tween()
+		_pic_tween.tween_property(_pic_rect, "scale", Vector2(1.055, 1.055), 11.0)
+
+
 func _say(line: Dictionary) -> void:
+	_set_picture_for(str(line.get("file", "")))
 	var who := str(line.get("who", ""))
 	_show_line(who, str(line.get("text", "")))
 	_set_heads(false)
@@ -880,6 +964,9 @@ func _play_prologue() -> void:
 
 func _ask(options: Array) -> Dictionary:
 	choice_box.visible = true
+	if _pic_mode and not options.is_empty():
+		# the choice sits on its own frame: the player picks on that picture
+		_set_picture_for(str(options[0].get("line", {}).get("file", "")))
 	if _auto:
 		_auto_pick = 1.2
 	for c in choice_box.get_children():
