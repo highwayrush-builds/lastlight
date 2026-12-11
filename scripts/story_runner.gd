@@ -22,6 +22,7 @@ var beat_i: int = 0
 var voice: AudioStreamPlayer
 var ui: CanvasLayer
 var choice_box: VBoxContainer
+var _choice_holder: CenterContainer = null
 var fade: ColorRect
 
 var companion: Node3D
@@ -53,6 +54,8 @@ var _pic_rect: TextureRect = null
 var _pic_in: TextureRect = null
 var _pic_gen := 0
 var _air_by_beat: Dictionary = {}
+var _missing_said: Dictionary = {}
+var _tapped := false
 var _pic_tween: Tween = null
 var _file_to_pic: Dictionary = {}
 var _settings_btn: Button = null
@@ -208,6 +211,7 @@ func _build_ui() -> void:
 	holder.offset_top = -300.0
 	holder.offset_bottom = -26.0
 	ui.add_child(holder)
+	_choice_holder = holder
 
 	choice_box = VBoxContainer.new()
 	choice_box.add_theme_constant_override("separation", 10)
@@ -313,6 +317,8 @@ func _build_ui() -> void:
 	sub_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88, 0.96))
 	sub_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02, 0.92))
 	sub_label.add_theme_constant_override("outline_size", 9)
+	_layout_ui()
+	get_viewport().size_changed.connect(_layout_ui)
 	sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_label.text = ""
 	ui.add_child(sub_label)
@@ -490,6 +496,33 @@ func _opening_picture() -> void:
 				return
 
 
+## The overlay has to read on a phone as well as on this screen: every fixed
+## pixel size below is multiplied by this, from the height of the window.
+func _ui_scale() -> float:
+	var h := 600.0
+	if is_inside_tree():
+		h = maxf(get_viewport_rect().size.y, 1.0)
+	return clampf(h / 600.0, 0.62, 1.5)
+
+
+## Put the subtitle band and the choice column where they belong for the current
+## window, so a narrow screen keeps the words inside the frame.
+func _layout_ui() -> void:
+	var vp := get_viewport_rect().size if is_inside_tree() else Vector2(960, 600)
+	var s := _ui_scale()
+	if sub_label:
+		var side := maxf(vp.x * 0.07, 18.0)
+		var fs := int(clampf(27.0 * s, 17.0, 40.0))
+		sub_label.add_theme_font_size_override("font_size", fs)
+		sub_label.offset_left = side
+		sub_label.offset_right = -side
+		sub_label.offset_bottom = -maxf(vp.y * 0.055, 14.0)
+		sub_label.offset_top = sub_label.offset_bottom - float(fs) * 3.0
+	if _choice_holder:
+		_choice_holder.offset_top = -minf(maxf(vp.y * 0.5, 190.0), 320.0)
+		_choice_holder.offset_bottom = -maxf(vp.y * 0.04, 10.0)
+
+
 func _title_card() -> void:
 	# the art opens on a near-black night shot: two seconds of the title tells a
 	# player the game loaded, and makes the darkness read as deliberate
@@ -517,9 +550,33 @@ func _title_card() -> void:
 	title.add_theme_constant_override("outline_size", 8)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(title)
+	var prompt: Label = null
+	if OS.has_feature("web") and not _auto:
+		prompt = Label.new()
+		prompt.text = "المس الشاشة للبدء"
+		prompt.set_anchors_preset(Control.PRESET_FULL_RECT)
+		prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		prompt.text_direction = Control.TEXT_DIRECTION_AUTO
+		prompt.add_theme_font_override("font", load("res://assets/fonts/Cairo.ttf"))
+		prompt.add_theme_font_size_override("font_size", int(26 * _ui_scale()))
+		prompt.add_theme_color_override("font_color", Color(0.93, 0.88, 0.78, 0.86))
+		prompt.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.9))
+		prompt.add_theme_constant_override("outline_size", 6)
+		prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		prompt.offset_top = int(150 * _ui_scale())
+		holder.add_child(prompt)
 	# timers, not a tween: a tween bound to a node that is not yet in the tree
 	# never runs, and the card then stands on screen for ever
 	_mark("title shown")
+	if prompt != null:
+		# wait for the touch, but never hold the game hostage: after a minute the
+		# story starts anyway, silent but moving
+		var wt := Time.get_ticks_msec()
+		while not _tapped and (Time.get_ticks_msec() - wt) < 60000:
+			await get_tree().process_frame
+		_mark("gate: tapped=%s after %d ms" % [str(_tapped), Time.get_ticks_msec() - wt])
+		prompt.queue_free()
 	# counted in seconds of real time, not in frames: a fade built out of a chain
 	# of timers needs one frame per step, so on a slow machine a two second fade
 	# takes minutes. The clock here is Time, not the frame count.
@@ -884,6 +941,9 @@ func _set_picture_for(fname: String, fade := 0.7) -> void:
 	var path: String = str(_file_to_pic.get(fname, ""))
 	if path == "" or not ResourceLoader.exists(path):
 		# the frames stop at beat 8: keep the last picture up and let the line play
+		if not _missing_said.has(fname):
+			_missing_said[fname] = true
+			push_warning("no frame for %s: holding the last picture" % fname)
 		return
 	_show_picture_path(path, fade)
 
@@ -1200,7 +1260,14 @@ func _ask(options: Array) -> Dictionary:
 	var picked := -1
 	for i in options.size():
 		# The option IS the line he says: no label, no hint of what follows.
-		var b := UI.button(str(options[i].get("line", {}).get("text", "")), 22, 640)
+		var vpw := get_viewport_rect().size.x
+		var s := _ui_scale()
+		var b := UI.button(str(options[i].get("line", {}).get("text", "")), int(clampf(22.0 * s, 15.0, 30.0)), 0)
+		# never wider than the window it has to fit in: a fixed width is a clipped
+		# option on a phone
+		b.custom_minimum_size = Vector2(minf(640.0 * s, vpw * 0.86), maxf(56.0 * s, 40.0))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var plate := StyleBoxFlat.new()
 		plate.bg_color = Color(0.02, 0.02, 0.03, 0.72)
 		plate.set_corner_radius_all(10)
@@ -1281,6 +1348,16 @@ func _send_companion_out() -> void:
 		return
 	var away: Vector3 = (companion.global_position - game.gen.global_position).normalized()
 	companion.global_position = game.gen.global_position + away * (game.light_radius() + 2.5)
+
+
+## The browser will not let a page make a sound until the page has been touched
+## once, and the game starts talking on its own: everything the narrator says
+## before that touch is dropped without a word of complaint. So the first thing
+## the game does is ask for the touch.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventMouseButton \
+			or (event is InputEventKey and event.pressed):
+		_tapped = true
 
 
 func _process(delta: float) -> void:
