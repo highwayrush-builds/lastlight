@@ -498,15 +498,6 @@ func _title_card() -> void:
 	title.add_theme_constant_override("outline_size", 8)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(title)
-	var rule := ColorRect.new()
-	rule.color = Color(0.97, 0.93, 0.85, 0.75)
-	rule.set_anchors_preset(Control.PRESET_CENTER)
-	rule.offset_left = -78.0
-	rule.offset_right = 78.0
-	rule.offset_top = 52.0
-	rule.offset_bottom = 53.0
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(rule)
 	var t := create_tween()
 	t.tween_interval(1.3)
 	t.tween_property(holder, "modulate:a", 0.0, 0.7)
