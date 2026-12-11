@@ -306,6 +306,12 @@ func _start_story() -> void:
 	# the town is built here, after the ready-time material pass, so it needs its
 	# own pass: a blockout is exactly what an undressed surface looks like
 	_dress_materials()
+	# the station's own lamps are practicals, not lighting: at full strength they
+	# wash every wall warm and kill the one thing the frame needs, which is dark
+	for n in find_children("*", "OmniLight3D", true, false):
+		var ol := n as OmniLight3D
+		if ol and ol != humans[0].lantern_light:
+			ol.light_energy *= 0.16
 	# Story mode lights the town: the night stays dark, but the places have to be
 	# readable when he walks into them. Exposure up, fog down, and the moon does
 	# more of the work than the lantern so nothing outside the pool is a void.
