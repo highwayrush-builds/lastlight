@@ -71,7 +71,9 @@ func _ready() -> void:
 			Engine.time_scale = float(a.split("=")[1])
 	_auto_t0 = Time.get_ticks_msec() / 1000.0
 	_build_ui()
-	if "--pictures" in OS.get_cmdline_user_args():
+	# the browser build has no command line: it opens on the pictures, because
+	# that is the build that goes to a phone
+	if "--pictures" in OS.get_cmdline_user_args() or OS.has_feature("web"):
 		_pic_mode = true
 		_build_picture_layer()
 	_load_story()
