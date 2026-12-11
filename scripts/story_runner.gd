@@ -1,0 +1,979 @@
+extends Node
+## Story runner: one scene, data-driven beats, event triggers, spoken lines.
+## Built on the six models' answer: no visible timer, the world advances the story.
+
+const VO_DIR := "res://assets/vo/"
+const Places := preload("res://scripts/places.gd")
+
+# The quick-time beat. One window for the whole sequence, taught earlier at no
+# cost, a miss that stumbles instead of restarting. Numbers from the six-model
+# round: 2.6 s for the three keys, 0.5 s of wind-up in the world before it.
+const QTE_KEYS := [KEY_W, KEY_R, KEY_S]
+const QTE_LETTERS := ["W", "R", "S"]
+const QTE_WINDUP := 0.5
+const QTE_WINDOW := 2.6
+const QTE_TEACH_WINDOW := 4.0
+
+var game: Node3D
+var story: Dictionary = {}
+var beats: Array = []
+var beat_i: int = 0
+
+var voice: AudioStreamPlayer
+var ui: CanvasLayer
+var choice_box: VBoxContainer
+var fade: ColorRect
+
+var companion: Node3D
+var _took: int = 0
+var _choice_made: String = ""
+var _line_index: int = 0
+var _playing := false
+var _auto := false
+var _auto_target: Vector3 = Vector3.ZERO
+var _auto_choice: int = 0
+var _auto_t0: float = 0.0
+var _auto_pick: float = -1.0
+var mission_label: Label
+var inspect_prompt: Label
+var sub_label: Label
+var _speaker_heads: Array = []
+var _qte_row: HBoxContainer
+var _qte_letters: Array = []
+var _pour: Node3D = null
+var _heads: Array = []
+var _prologue_skip := false
+var _skip_btn: Button = null
+var _film: VideoStreamPlayer = null
+var _settings_btn: Button = null
+var _settings_panel: PanelContainer = null
+
+
+func _ready() -> void:
+	voice = AudioStreamPlayer.new()
+	voice.volume_db = -3.0
+	add_child(voice)
+	for a in OS.get_cmdline_user_args():
+		if a == "--auto":
+			_auto = true
+		if a == "--auto2":
+			_auto = true
+			_auto_choice = 1
+	# a measurement run can be sped up: timers scale, the reported seconds are
+	# wall clock, so the real length is the printed number times the factor
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--fast="):
+			Engine.time_scale = float(a.split("=")[1])
+	_auto_t0 = Time.get_ticks_msec() / 1000.0
+	_build_ui()
+	_load_story()
+	_spawn_companion()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--demo="):
+			# a still of one spoken line exactly as the game shows it: the real
+			# text from the script, the speaker's name, the heads off
+			_demo_line(a.split("=")[1])
+			return
+	if "--freeze" in OS.get_cmdline_user_args():
+		# a stills run: the world stands in its story state and the beats wait,
+		# so the camera can be put anywhere without a line firing under it
+		fade.color = Color(0, 0, 0, 0)
+		return
+	if "--qte-demo" in OS.get_cmdline_user_args():
+		# a still of the prompt for review: letters in, two of three pressed
+		fade.color = Color(0, 0, 0, 0)
+		_qte_row.visible = true
+		for i in _qte_letters.size():
+			var lit: bool = i < 2
+			(_qte_letters[i] as Label).modulate = Color(1.0, 0.92, 0.70, 1.0) if lit else Color(1.0, 0.80, 0.50, 0.62)
+		return
+	_run()
+
+
+func _build_ui() -> void:
+	ui = CanvasLayer.new()
+	add_child(ui)
+
+	fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 1)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(fade)
+	# skip control for the prologue: visible from the first frame, no reading needed
+	_skip_btn = Button.new()
+	_skip_btn.text = "تخطي  ✕"
+	_skip_btn.visible = false
+	_skip_btn.focus_mode = Control.FOCUS_NONE
+	_skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_skip_btn.offset_left = -170.0
+	_skip_btn.offset_top = 18.0
+	_skip_btn.offset_right = -18.0
+	_skip_btn.offset_bottom = 66.0
+	_skip_btn.pressed.connect(func() -> void:
+		_prologue_skip = true
+		voice.stop()
+		if _film:
+			_film.stop())
+	ui.add_child(_skip_btn)
+
+	# settings: the way out, always reachable
+	_settings_btn = Button.new()
+	_settings_btn.text = "⚙"
+	_settings_btn.focus_mode = Control.FOCUS_NONE
+	_settings_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_settings_btn.offset_left = 18.0
+	_settings_btn.offset_top = 18.0
+	_settings_btn.offset_right = 70.0
+	_settings_btn.offset_bottom = 70.0
+	_settings_btn.pressed.connect(_toggle_settings)
+	ui.add_child(_settings_btn)
+
+	_settings_panel = PanelContainer.new()
+	_settings_panel.visible = false
+	_settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_settings_panel.offset_left = -190.0
+	_settings_panel.offset_right = 190.0
+	_settings_panel.offset_top = -120.0
+	_settings_panel.offset_bottom = 120.0
+	ui.add_child(_settings_panel)
+	var sbox := VBoxContainer.new()
+	sbox.add_theme_constant_override("separation", 14)
+	_settings_panel.add_child(sbox)
+	var slabel := Label.new()
+	slabel.text = "الصوت"
+	sbox.add_child(slabel)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = 0.85
+	slider.custom_minimum_size = Vector2(300, 0)
+	slider.value_changed.connect(func(v: float) -> void:
+		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.0001))))
+	sbox.add_child(slider)
+	var resume := Button.new()
+	resume.text = "رجوع"
+	resume.pressed.connect(_toggle_settings)
+	sbox.add_child(resume)
+	var quit_btn := Button.new()
+	quit_btn.text = "خروج من اللعبة"
+	quit_btn.pressed.connect(func() -> void: get_tree().quit())
+	sbox.add_child(quit_btn)
+
+	var holder := CenterContainer.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.offset_bottom = -70
+	ui.add_child(holder)
+
+	choice_box = VBoxContainer.new()
+	choice_box.add_theme_constant_override("separation", 10)
+	choice_box.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_child(choice_box)
+	choice_box.visible = false
+
+	# quick-time prompt: three letters on one line, dim warm, no panel behind them
+	_qte_row = HBoxContainer.new()
+	_qte_row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_qte_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_qte_row.add_theme_constant_override("separation", 22)
+	_qte_row.offset_left = -200.0
+	_qte_row.offset_right = 200.0
+	_qte_row.offset_top = -190.0
+	_qte_row.offset_bottom = -130.0
+	_qte_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_qte_row)
+	for i in QTE_LETTERS.size():
+		var l := Label.new()
+		l.text = QTE_LETTERS[i]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size = Vector2(46, 0)
+		l.add_theme_font_size_override("font_size", 46)
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
+		l.add_theme_constant_override("outline_size", 8)
+		l.modulate = Color(1.0, 0.80, 0.50, 0.0)
+		_qte_row.add_child(l)
+		_qte_letters.append(l)
+	_qte_row.visible = false
+
+
+	# the one line of printed text in the game: what to do next, Arabic, small,
+	# top right, warm and quiet so it never competes with the scene
+	mission_label = Label.new()
+	mission_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mission_label.offset_left = -430.0
+	mission_label.offset_right = -28.0
+	mission_label.offset_top = 26.0
+	mission_label.offset_bottom = 62.0
+	mission_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mission_label.text_direction = Control.TEXT_DIRECTION_AUTO
+	mission_label.add_theme_font_size_override("font_size", 19)
+	mission_label.add_theme_color_override("font_color", Color(0.93, 0.86, 0.72, 0.72))
+	mission_label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.8))
+	mission_label.add_theme_constant_override("outline_size", 6)
+	mission_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mission_label.text = ""
+	ui.add_child(mission_label)
+
+	# one letter when something is close enough to look at: no frame, no
+	# instructions, just the key he already uses to pick things up
+	inspect_prompt = Label.new()
+	inspect_prompt.set_anchors_preset(Control.PRESET_CENTER)
+	inspect_prompt.offset_left = -20.0
+	inspect_prompt.offset_right = 20.0
+	inspect_prompt.offset_top = 40.0
+	inspect_prompt.offset_bottom = 90.0
+	inspect_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inspect_prompt.add_theme_font_size_override("font_size", 30)
+	inspect_prompt.add_theme_color_override("font_color", Color(1.0, 0.90, 0.70, 0.85))
+	inspect_prompt.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
+	inspect_prompt.add_theme_constant_override("outline_size", 7)
+	inspect_prompt.text = "E"
+	inspect_prompt.visible = false
+	ui.add_child(inspect_prompt)
+
+
+	# The spoken line, at the bottom centre: one line at a time, Arabic right to
+	# left, the speaker named in the line itself, and the words taken from the
+	# same script entry that chose the wav so they match it word for word.
+	sub_label = Label.new()
+	sub_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	sub_label.offset_left = 90.0
+	sub_label.offset_right = -90.0
+	sub_label.offset_top = -132.0
+	sub_label.offset_bottom = -76.0
+	sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sub_label.text_direction = Control.TEXT_DIRECTION_AUTO
+	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_label.add_theme_font_override("font", load("res://assets/fonts/Cairo.ttf"))
+	sub_label.add_theme_font_size_override("font_size", 27)
+	sub_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88, 0.96))
+	sub_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02, 0.92))
+	sub_label.add_theme_constant_override("outline_size", 9)
+	sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_label.text = ""
+	ui.add_child(sub_label)
+
+
+func _demo_line(fname: String) -> void:
+	fade.color = Color(0, 0, 0, 0)
+	for b in beats:
+		for l in b.get("lines", []):
+			if str(l.get("file", "")) == fname:
+				_show_line(str(l.get("who", "")), str(l.get("text", "")))
+				_set_heads(false)
+				return
+		for key in ["choice", "choice2"]:
+			for c in b.get(key, []):
+				var ln: Dictionary = c.get("line", {})
+				if str(ln.get("file", "")) == fname:
+					_show_line(str(ln.get("who", "")), str(ln.get("text", "")))
+					_set_heads(false)
+					return
+	push_warning("demo line not in the script: " + fname)
+
+
+func _load_story() -> void:
+	var path := "res://assets/vo/story_%s.json" % Session.story_id
+	if not FileAccess.file_exists(path):
+		push_warning("story file missing: " + path)
+		return
+	var f := FileAccess.open(path, FileAccess.READ)
+	story = JSON.parse_string(f.get_as_text())
+	f.close()
+	beats = story.get("beats", [])
+
+
+func _spawn_companion() -> void:
+	if game == null or game.humans.is_empty():
+		return
+	companion = Node3D.new()
+	companion.name = "Younes"
+	var coat := StandardMaterial3D.new()
+	coat.albedo_color = Color(0.20, 0.21, 0.18)
+	coat.roughness = 0.92
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.62, 0.48, 0.37)
+	skin.roughness = 0.80
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.14, 0.14, 0.15)
+	dark.roughness = 0.6
+	dark.metallic = 0.5
+	for side: float in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		var lc := CylinderMesh.new()
+		lc.top_radius = 0.075
+		lc.bottom_radius = 0.07
+		lc.height = 0.84
+		leg.mesh = lc
+		leg.material_override = coat
+		leg.position = Vector3(0.10 * side, 0.42, 0.0)
+		companion.add_child(leg)
+	var body := MeshInstance3D.new()
+	var bc := CylinderMesh.new()
+	bc.top_radius = 0.235
+	bc.bottom_radius = 0.27
+	bc.height = 0.76
+	body.mesh = bc
+	body.material_override = coat
+	body.position = Vector3(0.0, 1.13, 0.0)
+	companion.add_child(body)
+	for side: float in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var ac := CylinderMesh.new()
+		ac.top_radius = 0.058
+		ac.bottom_radius = 0.052
+		ac.height = 0.60
+		arm.mesh = ac
+		arm.material_override = coat
+		arm.position = Vector3(0.275 * side, 1.10, 0.0)
+		arm.rotation_degrees = Vector3(0.0, 0.0, 5.0 * side)
+		companion.add_child(arm)
+	var head := MeshInstance3D.new()
+	var hs := SphereMesh.new()
+	hs.radius = 0.115
+	hs.height = 0.26
+	head.mesh = hs
+	head.material_override = skin
+	head.position = Vector3(0.0, 1.655, 0.0)
+	head.name = "head"
+	companion.add_child(head)
+	# The two bottles of the evidence beat: the can he pours into, the small
+	# bottle he tips, and the thread of fuel between them. All three are hidden
+	# until the beat that shows them, so nothing is on him before it happens.
+	_pour = Node3D.new()
+	_pour.name = "pour"
+	_pour.position = Vector3(0.34, 0.0, -0.30)
+	companion.add_child(_pour)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.74, 0.10, 0.06)
+	red.roughness = 0.35
+	var can := MeshInstance3D.new()
+	var cb := BoxMesh.new()
+	cb.size = Vector3(0.30, 0.42, 0.20)
+	can.mesh = cb
+	can.material_override = red
+	can.position = Vector3(0.0, 0.98, 0.0)
+	can.rotation_degrees = Vector3(0.0, 0.0, -8.0)
+	_pour.add_child(can)
+	var can_label := MeshInstance3D.new()
+	var lb := BoxMesh.new()
+	lb.size = Vector3(0.22, 0.16, 0.012)
+	can_label.mesh = lb
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(0.96, 0.94, 0.88)
+	lm.emission_enabled = true
+	lm.emission = Color(0.96, 0.94, 0.88)
+	lm.emission_energy_multiplier = 0.35
+	can_label.material_override = lm
+	can_label.position = Vector3(0.0, 1.00, -0.108)
+	can_label.rotation_degrees = Vector3(0.0, 0.0, -8.0)
+	_pour.add_child(can_label)
+	var small := MeshInstance3D.new()
+	var sc := CylinderMesh.new()
+	sc.top_radius = 0.045
+	sc.bottom_radius = 0.055
+	sc.height = 0.19
+	small.mesh = sc
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.85, 0.62, 0.24)
+	glass.roughness = 0.25
+	glass.metallic = 0.1
+	small.material_override = glass
+	small.position = Vector3(-0.02, 1.30, 0.02)
+	small.rotation_degrees = Vector3(0.0, 0.0, 118.0)
+	_pour.add_child(small)
+	var stream := MeshInstance3D.new()
+	var st := CylinderMesh.new()
+	st.top_radius = 0.011
+	st.bottom_radius = 0.011
+	st.height = 0.24
+	stream.mesh = st
+	var fuel := StandardMaterial3D.new()
+	fuel.albedo_color = Color(1.0, 0.78, 0.34)
+	fuel.emission_enabled = true
+	fuel.emission = Color(1.0, 0.74, 0.28)
+	fuel.emission_energy_multiplier = 1.6
+	stream.material_override = fuel
+	stream.position = Vector3(-0.15, 1.19, 0.02)
+	stream.rotation_degrees = Vector3(0.0, 0.0, 16.0)
+	_pour.add_child(stream)
+	_pour.visible = false
+	companion.position = game.humans[0].global_position + Vector3(1.4, 0.0, 0.6)
+	companion.position.y = 0.0
+	game.add_child(companion)
+
+
+func _run() -> void:
+	await get_tree().create_timer(0.3).timeout
+	_fade_from_black(0.6)
+	await _play_prologue()
+	for i in beats.size():
+		beat_i = i
+		var beat: Dictionary = beats[i]
+		if _auto:
+			print("BEAT ", i, " id=", beat.get("id", ""), " trigger=", beat.get("trigger", ""),
+				" pickups=", (game.pickups.size() if game else -1),
+				" took=", _took, " t=", snapped(Time.get_ticks_msec() / 1000.0 - _auto_t0, 0.1))
+		if not await _wait_trigger(str(beat.get("trigger", ""))):
+			# a beat whose condition was not met is skipped, not fatal: the other
+			# ending beat is the one this path takes
+			continue
+		_set_mission(str(beat.get("objective", "")))
+		_beat_actions(beat)
+		for line in beat.get("lines", []):
+			await _say(line)
+		if beat.get("qte_teach", false):
+			# the companion does the motion once, where failing costs nothing
+			await _qte(true)
+		if beat.get("qte", false):
+			var ok := await _qte(false)
+			print("  qte result=", ok, " beat=", beat.get("id", ""))
+			if not ok and beat.has("qte_miss"):
+				await _say(beat["qte_miss"])
+		if beat.has("choice"):
+			var picked: Dictionary = await _ask(beat["choice"])
+			await _say(picked)
+			for line in beat.get("after_choice", []):
+				await _say(line)
+		if beat.has("choice2"):
+			var picked2: Dictionary = await _ask(beat["choice2"])
+			await _say(picked2)
+			for line in beat.get("after_choice2", []):
+				await _say(line)
+		if beat.get("final", false):
+			await _finish()
+			return
+
+
+## What a beat does to the world when it starts. The story is not only words:
+## the gate shuts, the fuel comes out of the lantern, the bottle comes out of
+## his bag, and the lantern goes down as the night ends.
+func _beat_actions(beat: Dictionary) -> void:
+	for a in beat.get("do", []):
+		match str(a):
+			"pour_on":
+				if _pour:
+					_pour.visible = true
+			"pour_off":
+				if _pour:
+					_pour.visible = false
+			"close_gate":
+				_close_gate()
+			"lantern_low":
+				_lantern(1.9, 10.0)
+			"lantern_lower":
+				_lantern(1.2, 7.5)
+
+
+func _close_gate() -> void:
+	if game == null or game.exit_gate == null:
+		return
+	var hinge: Node3D = game.exit_gate.get_node_or_null("hinge")
+	if hinge == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(hinge, "rotation:y", 0.0, 1.8).set_trans(Tween.TRANS_SINE)
+
+
+func _lantern(energy: float, reach: float) -> void:
+	if game == null or game.humans.is_empty():
+		return
+	var l = game.humans[0].lantern_light
+	if l == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(l, "light_energy", energy, 2.4)
+	tw.parallel().tween_property(l, "omni_range", reach, 2.4)
+
+
+func _wait_trigger(kind: String) -> bool:
+	match kind:
+		"start":
+			return true
+		"immediate":
+			# this beat follows straight on from the one before it
+			return true
+		"two_fuel_canisters_collected":
+			var _dbg := 0
+			while _took < 2:
+				_dbg += 1
+				if _auto and _dbg % 120 == 0:
+					print("  gather took=", _took, " pickups=", game.pickups.size() if game else -1,
+						" p=", (game.humans[0].global_position if game and not game.humans.is_empty() else Vector3.ZERO),
+						" target=", _auto_target)
+				if _auto and game and not game.pickups.is_empty():
+					for box in game.pickups:
+						if not box.get_meta("taken", false):
+							_auto_target = box.global_position
+							break
+				await get_tree().process_frame
+			return true
+		"companion_outside_light_ring":
+			_send_companion_out()
+			while true:
+				if companion and game:
+					var d := companion.global_position.distance_to(game.gen.global_position)
+					if d > game.light_radius() + 1.0:
+						break
+				await get_tree().process_frame
+			return true
+		"player_enters_scent_zone":
+			_auto_target = Places.SCENT
+			while true:
+				if game and not game.humans.is_empty():
+					var p: Vector3 = game.humans[0].global_position
+					if p.distance_to(Places.SCENT) < 3.0:
+						break
+				await get_tree().process_frame
+			return true
+		"player_reaches_exit":
+			if game and game.exit_gate:
+				_auto_target = game.exit_gate.global_position
+			while true:
+				if game and not game.humans.is_empty() and game.exit_gate:
+					if game.humans[0].global_position.distance_to(game.exit_gate.global_position) < 3.5:
+						break
+				await get_tree().process_frame
+			return true
+		"player_walks_toward_store":
+			# the walk down the yard towards where the fuel is kept: the talk
+			# happens on the way, so the beat ends when he is near the spot
+			var spot := Places.FUEL
+			_auto_target = spot
+			return await _wait_zone(spot, 4.5)
+		"player_reaches_fuel_spot":
+			return await _wait_zone(_fuel_spot(), 2.2)
+		"inspect_fuel_spot":
+			return await _wait_inspect(_fuel_spot(), 2.6)
+		"inspect_scent":
+			return await _wait_inspect(Places.SCENT, 2.8)
+		"player_reaches_station":
+			_auto_target = Places.STATION
+			return await _wait_zone(Places.STATION, 3.5)
+		"inspect_ticket":
+			return await _wait_inspect(Places.TICKET, 2.6)
+		"player_reaches_underpass":
+			_auto_target = Places.UNDERPASS
+			return await _wait_zone(Places.UNDERPASS, 3.5)
+		"player_reaches_carriage":
+			_auto_target = Places.CARRIAGE
+			return await _wait_zone(Places.CARRIAGE, 3.0)
+		"inspect_sleeve":
+			return await _wait_inspect(Places.CARRIAGE, 2.4)
+		"player_reaches_shop":
+			_auto_target = Places.SHOP
+			return await _wait_zone(Places.SHOP, 3.0)
+		"inspect_receipt":
+			return await _wait_inspect(Places.SHOP, 2.4)
+		"player_reaches_forest":
+			_auto_target = Places.FOREST
+			return await _wait_zone(Places.FOREST, 3.5)
+		"player_near_gate":
+			# far enough out that the gate shutting is seen, not walked into
+			var gn := Vector3(0, 0, 0)
+			if game and game.exit_gate:
+				gn = game.exit_gate.global_position
+			_auto_target = gn + Vector3(0, 0, -6.0)
+			return await _wait_zone(gn + Vector3(0, 0, -1.0), 13.0)
+		"inspect_receipt":
+			return await _wait_inspect_node("receipt", 2.6)
+		"player_reaches_gate":
+			var g := Vector3(0, 0, 0)
+			if game and game.exit_gate:
+				g = game.exit_gate.global_position
+			_auto_target = g
+			return await _wait_zone(g, 6.0)
+		"chose_give":
+			return _choice_made == "give"
+		"chose_refuse":
+			return _choice_made == "refuse"
+	return true
+
+
+func _wait_inspect(spot: Vector3, radius: float) -> bool:
+	_auto_target = spot
+	var near := false
+	while true:
+		near = false
+		if game and not game.humans.is_empty():
+			near = game.humans[0].global_position.distance_to(spot) < radius
+		if inspect_prompt:
+			inspect_prompt.visible = near
+		if near:
+			if _auto:
+				await get_tree().create_timer(0.35).timeout
+				if inspect_prompt:
+					inspect_prompt.visible = false
+				return true
+			if Input.is_key_pressed(KEY_E):
+				while Input.is_key_pressed(KEY_E):
+					await get_tree().process_frame
+				if inspect_prompt:
+					inspect_prompt.visible = false
+				return true
+		await get_tree().process_frame
+	return true
+
+
+func _wait_inspect_node(node_name: String, radius: float) -> bool:
+	var n: Node3D = null
+	if game:
+		n = game.get_node_or_null(node_name) as Node3D
+	if n == null:
+		push_warning("story prop missing: " + node_name)
+		if _auto:
+			print("  PROP MISSING ", node_name)
+		return true
+	return await _wait_inspect(n.global_position, radius)
+
+
+func _fuel_spot() -> Vector3:
+	if game and not game.pickups.is_empty():
+		var p: Vector3 = Vector3.ZERO
+		var n := 0
+		for box in game.pickups:
+			p += box.global_position
+			n += 1
+		if n > 0:
+			return p / float(n)
+	return Vector3(-2.5, 0, 8.5)
+
+
+func _wait_zone(spot: Vector3, radius: float) -> bool:
+	while true:
+		if game and not game.humans.is_empty():
+			if game.humans[0].global_position.distance_to(spot) < radius:
+				return true
+		await get_tree().process_frame
+	return true
+
+
+func _set_mission(text: String) -> void:
+	if mission_label == null:
+		return
+	mission_label.text = text
+	if _auto:
+		print("  mission ", text)
+
+
+func _say(line: Dictionary) -> void:
+	var who := str(line.get("who", ""))
+	_show_line(who, str(line.get("text", "")))
+	_set_heads(false)
+	var stream := _load_line(str(line.get("file", "")))
+	if stream:
+		voice.stream = stream
+		voice.play()
+		var length: float = stream.get_length()
+		if _auto:
+			# A dummy audio device keeps reporting "playing" long past the line, so
+			# the measured run paces on the file's own length instead of the clock.
+			print("  line ", str(line.get("file", "")), " len=", snappedf(length, 0.01),
+				" t=", snappedf(Time.get_ticks_msec() / 1000.0 - _auto_t0, 0.1))
+			await get_tree().create_timer(maxf(length, 0.25)).timeout
+		else:
+			# Wait for the line, but never hang on a stream that stops reporting: a real
+			# playthrough must not stall because the audio device is a dummy.
+			var limit_ms := int(length * 1000.0) + 900
+			var t0 := Time.get_ticks_msec()
+			while voice.playing and (Time.get_ticks_msec() - t0) < limit_ms:
+				await get_tree().process_frame
+	else:
+		# No recording: keep the pacing honest instead of skipping the beat.
+		if _auto:
+			print("  line MISSING ", str(line.get("file", "")))
+		var secs := clampf(0.35 + str(line.get("text", "")).length() * 0.075, 1.2, 6.0)
+		await get_tree().create_timer(secs).timeout
+	_clear_line()
+	_set_heads(true)
+
+
+func _show_line(who: String, text: String) -> void:
+	if sub_label == null:
+		return
+	var name := ""
+	var verb := ""
+	match who:
+		"salma":
+			name = "سلمى"
+			verb = "بتقول"
+		"younes":
+			name = "يونس"
+			verb = "بيقول"
+	if name == "":
+		sub_label.text = text
+	else:
+		sub_label.text = "%s %s: %s" % [name, verb, text]
+	if _auto:
+		print("  sub [", sub_label.text, "]")
+
+
+func _clear_line() -> void:
+	if sub_label:
+		sub_label.text = ""
+
+
+## The face is not rendered while anyone is talking, the body is: a moving mouth
+## on a shape this simple reads as a fault. The heads come back when the line ends.
+func _set_heads(shown: bool) -> void:
+	if _heads.is_empty():
+		if companion:
+			var ch := companion.get_node_or_null("head")
+			if ch:
+				_heads.append(ch)
+		if game:
+			var stranger := game.get_node_or_null("stranger")
+			if stranger:
+				var sh := stranger.get_node_or_null("head")
+				if sh:
+					_heads.append(sh)
+			if not game.humans.is_empty() and "head_visual" in game.humans[0] and game.humans[0].head_visual:
+				_heads.append(game.humans[0].head_visual)
+	for h in _heads:
+		if is_instance_valid(h):
+			h.visible = shown
+
+
+func _qte(teach: bool = false) -> bool:
+	# Three letters inside the lantern's light, a wind-up, then one window for the
+	# whole sequence. Returns true when the player got all three in order.
+	_qte_row.visible = true
+	for i in _qte_letters.size():
+		(_qte_letters[i] as Label).modulate = Color(1.0, 0.80, 0.50, 0.0)
+	var t := create_tween()
+	for i in _qte_letters.size():
+		t.tween_property(_qte_letters[i], "modulate:a", 0.72, QTE_WINDUP)
+	await t.finished
+
+	if _auto:
+		await get_tree().create_timer(1.0).timeout
+		for i in _qte_letters.size():
+			(_qte_letters[i] as Label).modulate = Color(1.0, 0.92, 0.70, 1.0)
+		await get_tree().create_timer(0.25).timeout
+		_qte_row.visible = false
+		print("  qte auto-pass teach=", teach)
+		return true
+
+	var window: float = QTE_TEACH_WINDOW if teach else QTE_WINDOW
+	var idx := 0
+	var held := {KEY_W: false, KEY_R: false, KEY_S: false}
+	var t0 := Time.get_ticks_msec()
+	var result := false
+	while true:
+		for k in QTE_KEYS:
+			var now := Input.is_physical_key_pressed(k)
+			if now and not bool(held[k]):
+				if k == int(QTE_KEYS[idx]):
+					(_qte_letters[idx] as Label).modulate = Color(1.0, 0.92, 0.70, 1.0)
+					idx += 1
+					if idx >= QTE_KEYS.size():
+						result = true
+						break
+				elif not teach:
+					result = false
+					break
+			held[k] = now
+		if result:
+			break
+		if (Time.get_ticks_msec() - t0) > int(window * 1000.0):
+			result = false
+			break
+		await get_tree().process_frame
+	await get_tree().create_timer(0.22).timeout
+	_qte_row.visible = false
+	return result
+
+
+func _load_line(fname: String) -> AudioStream:
+	if fname == "":
+		return null
+	var res_path := "res://assets/vo/" + Session.story_id + "/" + fname
+	# In an exported build res:// lives inside the pack, so globalize_path points at a
+	# file that does not exist on disk. Load the imported resource first; that is the
+	# only path that works inside a PCK.
+	if ResourceLoader.exists(res_path):
+		var res := ResourceLoader.load(res_path)
+		if res is AudioStream:
+			return res
+	var path := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(path):
+		return AudioStreamWAV.load_from_file(path)
+	return null
+
+
+func _toggle_settings() -> void:
+	if _settings_panel:
+		_settings_panel.visible = not _settings_panel.visible
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if _settings_panel and _settings_panel.visible:
+				_settings_panel.visible = false
+			else:
+				get_tree().quit()
+
+
+func _play_prologue() -> void:
+	var lines: Array = story.get("prologue", []) if story is Dictionary else []
+	var film_path := "res://assets/video/prologue.ogv"
+	var has_film := ResourceLoader.exists(film_path)
+	if lines.is_empty() and not has_film:
+		return
+	_prologue_skip = false
+	if _skip_btn:
+		_skip_btn.visible = true
+	if has_film:
+		# the opening film: its own bed of wind and lantern hiss, the narrator
+		# mixed above it, both starting on the same frame
+		_film = VideoStreamPlayer.new()
+		_film.stream = load(film_path)
+		_film.expand = true
+		_film.volume_db = -5.0
+		_film.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ui.add_child(_film)
+		ui.move_child(_film, 1)
+		voice.volume_db = 3.0
+		_film.play()
+		# the texture takes a moment to come up on a weak machine: the voice waits
+		# for the picture, never the other way round
+		for i in 4:
+			await get_tree().process_frame
+	for ln in lines:
+		if _prologue_skip:
+			break
+		var st := _load_line(str(ln.get("file", "")))
+		if st:
+			voice.stream = st
+			voice.play()
+			var limit_ms := int(st.get_length() * 1000.0) + 500
+			var t0 := Time.get_ticks_msec()
+			while voice.playing and not _prologue_skip and (Time.get_ticks_msec() - t0) < limit_ms:
+				await get_tree().process_frame
+		else:
+			await get_tree().create_timer(2.0).timeout
+		if _prologue_skip:
+			break
+		await get_tree().create_timer(0.45).timeout
+	voice.stop()
+	voice.volume_db = 0.0
+	if has_film and not _prologue_skip and _film and _film.is_playing():
+		var guard := 0
+		while _film.is_playing() and guard < 6000:
+			await get_tree().process_frame
+			guard += 1
+	if _film:
+		_film.stop()
+		_film.queue_free()
+		_film = null
+	if _skip_btn:
+		_skip_btn.visible = false
+
+
+func _ask(options: Array) -> Dictionary:
+	choice_box.visible = true
+	if _auto:
+		_auto_pick = 1.2
+	for c in choice_box.get_children():
+		c.queue_free()
+	var result: Dictionary = {}
+	var picked := -1
+	for i in options.size():
+		# The option IS the line he says: no label, no hint of what follows.
+		var b := UI.button(str(options[i].get("line", {}).get("text", "")), 22, 640)
+		var idx := i
+		b.pressed.connect(func() -> void: picked = idx)
+		choice_box.add_child(b)
+	if _auto:
+		# a measured run picks the first option on its own after a short beat; it
+		# must not depend on the input path or on the player node existing
+		await get_tree().create_timer(1.2).timeout
+		picked = _auto_choice
+	while picked < 0:
+		await get_tree().process_frame
+	for c in choice_box.get_children():
+		c.queue_free()
+	choice_box.visible = false
+
+	# quick-time prompt: three letters on one line, dim warm, no panel behind them
+	_qte_row = HBoxContainer.new()
+	_qte_row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_qte_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_qte_row.add_theme_constant_override("separation", 22)
+	_qte_row.offset_left = -200.0
+	_qte_row.offset_right = 200.0
+	_qte_row.offset_top = -190.0
+	_qte_row.offset_bottom = -130.0
+	_qte_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_qte_row)
+	for i in QTE_LETTERS.size():
+		var l := Label.new()
+		l.text = QTE_LETTERS[i]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size = Vector2(46, 0)
+		l.add_theme_font_size_override("font_size", 46)
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
+		l.add_theme_constant_override("outline_size", 8)
+		l.modulate = Color(1.0, 0.80, 0.50, 0.0)
+		_qte_row.add_child(l)
+		_qte_letters.append(l)
+	_qte_row.visible = false
+	result = options[picked]["line"]
+	_choice_made = "give" if picked == 0 else "refuse"
+	return result
+
+
+func _finish() -> void:
+	await get_tree().create_timer(2.6).timeout
+	var t := create_tween()
+	t.tween_property(fade, "color:a", 1.0, 2.0)
+	await t.finished
+	print("STORY DONE seconds=", snapped(Time.get_ticks_msec() / 1000.0 - _auto_t0, 0.1))
+	await get_tree().create_timer(1.2).timeout
+	get_tree().change_scene_to_file("res://scenes/stories.tscn")
+
+
+func _fade_from_black(secs: float) -> void:
+	var t := create_tween()
+	t.tween_property(fade, "color:a", 0.0, secs)
+
+
+func _send_companion_out() -> void:
+	if companion == null or game == null:
+		return
+	var away: Vector3 = (companion.global_position - game.gen.global_position).normalized()
+	companion.global_position = game.gen.global_position + away * (game.light_radius() + 2.5)
+
+
+func _process(delta: float) -> void:
+	if game == null:
+		return
+	# Count pickups the player has taken, so the gather beat ends on the world.
+	_took = 0
+	for box in game.pickups:
+		if box.get_meta("taken", false):
+			_took += 1
+	if _auto and not game.humans.is_empty():
+		var p: CharacterBody3D = game.humans[0]
+		var flat := Vector3(_auto_target.x - p.global_position.x, 0.0, _auto_target.z - p.global_position.z)
+		if flat.length() > 0.15:
+			p.global_position += flat.normalized() * minf(4.4 * delta, flat.length())
+		if _auto_pick > 0.0:
+			_auto_pick -= delta
+			if _auto_pick <= 0.0 and choice_box.visible and choice_box.get_child_count() > 0:
+				var b: Button = choice_box.get_child(0)
+				b.emit_signal("pressed")
+				_auto_pick = -1.0
+	# the man he is stands where he is: keep his facing with hers
+	if companion and not game.humans.is_empty():
+		companion.rotation.y = game.humans[0].rotation.y
+	# Companion follows the player, but keeps to the light.
+	if companion and not game.humans.is_empty():
+		var target: Vector3 = game.humans[0].global_position + Vector3(-1.3, 0, 0.9)
+		target.y = 0.0
+		var here := companion.global_position
+		here.y = 0.0
+		companion.global_position = here.lerp(target, clampf(delta * 1.1, 0.0, 1.0))

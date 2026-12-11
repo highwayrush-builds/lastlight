@@ -1,0 +1,32 @@
+config_version=5
+
+[application]
+
+config/name="آخر نور"
+config/description="Co-op survival: one generator, scarce resources, a secret choice every round."
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/main_scene="res://scenes/main_menu.tscn"
+config/icon="res://icon.svg"
+
+[autoload]
+
+Session="*res://scripts/session.gd"
+Shotter="*res://scripts/shotter.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://assets/theme.tres"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+environment/defaults/default_clear_color=Color(0.03, 0.04, 0.06, 1)
+anti_aliasing/quality/msaa_3d=1

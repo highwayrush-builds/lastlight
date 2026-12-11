@@ -1,0 +1,218 @@
+{
+  "story_id": "salma_younes",
+  "title": "سلمى ويونس",
+  "player_character": "salma",
+  "companion": "younes",
+  "voices": {
+    "salma": {
+      "voice": "Sulafat",
+      "style": "امرأة مصرية في منتصف العشرينات، صوت دافي ومتعب، بتتكلم بهدوء وحزم، خوف مكتوم تحت الكلام"
+    },
+    "younes": {
+      "voice": "Umbriel",
+      "style": "ولد مصري عنده ستاشر سنة، صوت خفيف ومرتبك، بيحاول يبان شجاع وهو خايف"
+    },
+    "layla": {
+      "voice": "Despina",
+      "style": "ممرضة مصرية تلاتينية، صوت واضح ومضبوط، تعب في آخر الليل"
+    },
+    "yassin": {
+      "voice": "Algenib",
+      "style": "سواق مصري أربعيني، صوت خشن ودافي، بيتكلم بسرعة"
+    },
+    "tarek": {
+      "voice": "Alnilam",
+      "style": "راجل مصري تلاتيني، صوت واثق وحاد"
+    },
+    "karim": {
+      "voice": "Zubenelgenubi",
+      "style": "شاب مصري، صوت عادي وودود"
+    },
+    "ali": {
+      "voice": "Charon",
+      "style": "مهندس مصري، صوت دقيق وهادي"
+    },
+    "saeed": {
+      "voice": "Rasalgethi",
+      "style": "صحفي مصري، صوت بيشرح ويحكي"
+    },
+    "sayed": {
+      "voice": "Sadaltager",
+      "style": "أب مصري خمسيني، صوت تقيل وحنين"
+    },
+    "youssef": {
+      "voice": "Achird",
+      "style": "ابن مصري صغير، صوت ودود وخايف"
+    },
+    "hoda": {
+      "voice": "Callirrhoe",
+      "style": "بنت مصرية عشرينية، صوت هادي ومرتاح"
+    },
+    "seif": {
+      "voice": "Fenrir",
+      "style": "ولد مصري مندفع، صوت متوتر وسريع"
+    }
+  },
+  "beats": [
+    {
+      "id": "open",
+      "trigger": "start",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "إحنا هنفضل هنا؟",
+          "file": "01_open_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "لحد ما النور يرجع. اقعد جنبي، ومتبعدش عن الفانوس.",
+          "file": "02_open_b.wav"
+        }
+      ],
+      "choice": [
+        {
+          "text": "خد الفانوس شوية",
+          "line": {
+            "who": "salma",
+            "text": "خد الفانوس شوية، أنا هشوف الطريق.",
+            "file": "03_open_c1.wav"
+          }
+        },
+        {
+          "text": "امشي ورايا وخلّي عينك على الباب",
+          "line": {
+            "who": "salma",
+            "text": "امشي ورايا، وخلّي عينك على الباب.",
+            "file": "04_open_c2.wav"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gather",
+      "trigger": "two_fuel_canisters_collected",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "لقيت قزازتين بنزين. وأنا خدتهم معايا.",
+          "file": "05_gather_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "حطهم في الشنطة، ومن غير كلام.",
+          "file": "06_gather_b.wav"
+        }
+      ],
+      "qte_teach": true
+    },
+    {
+      "id": "theft",
+      "trigger": "companion_outside_light_ring",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "فين البنزين؟",
+          "file": "07_theft_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "مش عارف… يمكن وقع مني في الطريق.",
+          "file": "08_theft_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "مفيش حاجة بتقع لوحدها يا يونس.",
+          "file": "09_theft_c.wav"
+        }
+      ],
+      "choice": [
+        {
+          "text": "افتح الشنطة",
+          "line": {
+            "who": "salma",
+            "text": "افتح الشنطة. دلوقتي.",
+            "file": "10_theft_c1.wav"
+          }
+        },
+        {
+          "text": "سيبه، كمّل",
+          "line": {
+            "who": "salma",
+            "text": "خلاص. كمّل، وهنتكلم على الباب.",
+            "file": "11_theft_c2.wav"
+          }
+        }
+      ],
+      "qte": true,
+      "qte_miss": {
+        "text": "إيدك اتلخبطت قبل ما تلحقه، ووقف هو في نص الحركة."
+      }
+    },
+    {
+      "id": "smell",
+      "trigger": "player_enters_scent_zone",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "إيه الريحة دي؟",
+          "file": "12_smell_a.wav",
+          "self": true
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش عارف… أنا مش عملت حاجة.",
+          "file": "13_smell_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا مسألتكش عملت إيه.",
+          "file": "14_smell_c.wav"
+        }
+      ],
+      "objective": "اتبع الريحة"
+    },
+    {
+      "id": "door",
+      "trigger": "player_reaches_exit",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "الباب مقفول، ومفيش بنزين كفاية لاتنين.",
+          "file": "15_door_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "وأنا وعدت أمك إني أرجّعك حي.",
+          "file": "18_door_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "ending_give",
+      "trigger": "chose_give",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "أنا آسف يا سلمى. أنا مش قد الضلمة.",
+          "file": "21_end_give_a.wav"
+        }
+      ],
+      "final": true,
+      "qte": true,
+      "qte_miss": {
+        "text": "إيدك سابت الفانوس لحظة، وضحك هو."
+      }
+    },
+    {
+      "id": "ending_refuse",
+      "trigger": "chose_refuse",
+      "lines": [],
+      "final": true,
+      "qte": true,
+      "qte_miss": {
+        "text": "إيدك سابت، والكلمة طلعت من غير قوة."
+      }
+    }
+  ],
+  "line_count": 24
+}

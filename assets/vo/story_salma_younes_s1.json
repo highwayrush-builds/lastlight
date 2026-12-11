@@ -1,0 +1,1292 @@
+{
+  "story_id": "salma_younes_s1",
+  "title": "سلمى ويونس",
+  "player_character": "salma",
+  "companion": "younes",
+  "voices": {
+    "salma": {
+      "voice": "Sulafat",
+      "style": "امرأة مصرية في منتصف العشرينات، صوت دافي ومتعب، بتتكلم بهدوء وحزم، خوف مكتوم تحت الكلام"
+    },
+    "younes": {
+      "voice": "Umbriel",
+      "style": "ولد مصري عنده ستاشر سنة، صوت خفيف ومرتبك، بيحاول يبان شجاع وهو خايف"
+    },
+    "layla": {
+      "voice": "Despina",
+      "style": "ممرضة مصرية تلاتينية، صوت واضح ومضبوط، تعب في آخر الليل"
+    },
+    "yassin": {
+      "voice": "Algenib",
+      "style": "سواق مصري أربعيني، صوت خشن ودافي، بيتكلم بسرعة"
+    },
+    "tarek": {
+      "voice": "Alnilam",
+      "style": "راجل مصري تلاتيني، صوت واثق وحاد"
+    },
+    "karim": {
+      "voice": "Zubenelgenubi",
+      "style": "شاب مصري، صوت عادي وودود"
+    },
+    "ali": {
+      "voice": "Charon",
+      "style": "مهندس مصري، صوت دقيق وهادي"
+    },
+    "saeed": {
+      "voice": "Rasalgethi",
+      "style": "صحفي مصري، صوت بيشرح ويحكي"
+    },
+    "sayed": {
+      "voice": "Sadaltager",
+      "style": "أب مصري خمسيني، صوت تقيل وحنين"
+    },
+    "youssef": {
+      "voice": "Achird",
+      "style": "ابن مصري صغير، صوت ودود وخايف"
+    },
+    "hoda": {
+      "voice": "Callirrhoe",
+      "style": "بنت مصرية عشرينية، صوت هادي ومرتاح"
+    },
+    "seif": {
+      "voice": "Fenrir",
+      "style": "ولد مصري مندفع، صوت متوتر وسريع"
+    }
+  },
+  "beats": [
+    {
+      "id": "open",
+      "trigger": "start",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "إحنا هنفضل هنا؟",
+          "file": "01_open_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "لحد ما النور يرجع. اقعد جنبي، ومتبعدش عن الفانوس.",
+          "file": "02_open_b.wav"
+        }
+      ],
+      "choice": [
+        {
+          "text": "خد الفانوس شوية",
+          "line": {
+            "who": "salma",
+            "text": "خد الفانوس شوية، أنا هشوف الطريق.",
+            "file": "03_open_c1.wav"
+          }
+        },
+        {
+          "text": "امشي ورايا وخلّي عينك على الباب",
+          "line": {
+            "who": "salma",
+            "text": "امشي ورايا، وخلّي عينك على الباب.",
+            "file": "04_open_c2.wav"
+          }
+        }
+      ],
+      "objective": "اقعد مع يونس"
+    },
+    {
+      "id": "walk",
+      "trigger": "player_walks_toward_store",
+      "objective": "روح ناحية مخزن البنزين",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "الباب اللي هناك، كان بيتقفل بالمفتاح؟",
+          "file": "25_walk_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "كان. وأبويا كان بيقفله كل ليلة.",
+          "file": "26_walk_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "والمفتاح؟",
+          "file": "27_walk_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "قلتلي إنه ضاع منك.",
+          "file": "28_walk_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أيوه، ضاع.",
+          "file": "29_walk_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "طيب.",
+          "file": "30_walk_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي مش مصدقاني.",
+          "file": "31_walk_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا مبحبش أتهم حد على كلمة. بس بحب أفهم.",
+          "file": "32_walk_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "gather",
+      "trigger": "two_fuel_canisters_collected",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "لقيت قزازتين بنزين. وأنا خدتهم معايا.",
+          "file": "05_gather_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "حطهم في الشنطة، ومن غير كلام.",
+          "file": "06_gather_b.wav"
+        }
+      ],
+      "qte_teach": true,
+      "objective": "حط البنزين في الشنطة"
+    },
+    {
+      "id": "fuel_spot",
+      "trigger": "inspect_fuel_spot",
+      "objective": "افحص مكان البنزين",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "البنزين كان هنا. قزازتين، وكانوا موجودين لحد النهاردة.",
+          "file": "33_fuel_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "يمكن حد شالهم.",
+          "file": "34_fuel_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "مفيش حد غيرنا هنا يا يونس.",
+          "file": "35_fuel_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "التراب مش متلخبط حوالين المكان. اللي شاله كان عارف يشيله من غير ما يبان.",
+          "file": "36_fuel_d.wav",
+          "self": true
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش فاهم إنتي عايزة تقولي إيه.",
+          "file": "37_fuel_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "بقول إن اللي خد البنزين مش غريب.",
+          "file": "38_fuel_f.wav"
+        }
+      ]
+    },
+    {
+      "id": "smell",
+      "trigger": "inspect_scent",
+      "objective": "اتبع الريحة",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "إيه الريحة دي؟",
+          "file": "12_smell_a.wav",
+          "self": true
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش عارف… أنا مش عملت حاجة.",
+          "file": "13_smell_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا مسألتكش عملت إيه.",
+          "file": "14_smell_c.wav"
+        }
+      ]
+    },
+    {
+      "id": "gate_talk",
+      "trigger": "player_reaches_gate",
+      "objective": "روح للبوابة",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "إحنا لازم نمشي من هنا.",
+          "file": "43_gate_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا مش همشي غير لما أعرف البنزين راح فين.",
+          "file": "44_gate_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "البنزين مش مهم دلوقتي.",
+          "file": "45_gate_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "مهم. البعيد عن النور بيموت، وإنت عارف كده زي ما أنا عارفة.",
+          "file": "46_gate_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا عارف.",
+          "file": "47_gate_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "طيب قولي، إنت ليه مصمم نمشي دلوقتي بالذات؟",
+          "file": "48_gate_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "عشان في ناس جاية.",
+          "file": "49_gate_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "مين دول؟",
+          "file": "50_gate_h.wav"
+        },
+        {
+          "who": "younes",
+          "text": "ناس مش بتسأل.",
+          "file": "51_gate_i.wav"
+        }
+      ],
+      "choice": [
+        {
+          "text": "مين قالك إنهم جايين؟",
+          "line": {
+            "who": "salma",
+            "text": "مين قالك إنهم جايين؟",
+            "file": "52_gate_c1.wav"
+          }
+        },
+        {
+          "text": "وإنت عرفت منين قبل ما أعرف أنا؟",
+          "line": {
+            "who": "salma",
+            "text": "وإنت عرفت منين قبل ما أعرف أنا؟",
+            "file": "53_gate_c2.wav"
+          }
+        }
+      ],
+      "after_choice": [
+        {
+          "who": "younes",
+          "text": "سمعت كلام في السوق.",
+          "file": "54_gate_j.wav"
+        },
+        {
+          "who": "salma",
+          "text": "السوق اللي إنت قلتلي إنك مش رحتله من أسبوعين؟",
+          "file": "55_gate_k.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا… مش فاكر.",
+          "file": "56_gate_l.wav"
+        },
+        {
+          "who": "salma",
+          "text": "يونس. بص في عيني.",
+          "file": "57_gate_m.wav"
+        }
+      ],
+      "choice2": [
+        {
+          "text": "إنت خايف من إيه؟",
+          "line": {
+            "who": "salma",
+            "text": "إنت خايف من إيه؟",
+            "file": "58_gate_c3.wav"
+          }
+        },
+        {
+          "text": "إنت عملت إيه يا يونس؟",
+          "line": {
+            "who": "salma",
+            "text": "إنت عملت إيه يا يونس؟",
+            "file": "59_gate_c4.wav"
+          }
+        }
+      ],
+      "after_choice2": [
+        {
+          "who": "younes",
+          "text": "أنا مش خايف. أنا بس عايز نخرج.",
+          "file": "60_gate_n.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إحنا هنخرج. بس مش قبل ما أعرف إنت بتحمي مين.",
+          "file": "61_gate_o.wav"
+        }
+      ]
+    },
+    {
+      "id": "station_enter",
+      "trigger": "player_reaches_station",
+      "objective": "انزل المحطة",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "المحطة فاضية.",
+          "file": "62_st_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "الساعة دي مفيش حد. عشان كده إحنا جايين دلوقتي.",
+          "file": "63_st_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي عارفة إن القطر بيقف هنا؟",
+          "file": "64_st_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "بيقف. بس مش كل يوم.",
+          "file": "65_st_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "يعني إحنا ممكن نستنى.",
+          "file": "66_st_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إحنا مش بنستنى. إحنا بنشوف مين اللي هيجي ورانا.",
+          "file": "67_st_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "مين هيجي؟",
+          "file": "68_st_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "اللي خد البنزين.",
+          "file": "69_st_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "ticket_find",
+      "trigger": "inspect_ticket",
+      "objective": "افحص التذكرة",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "تذكرة. متأخرة على النهاردة.",
+          "file": "70_tk_a.wav",
+          "self": true
+        },
+        {
+          "who": "salma",
+          "text": "يونس، إنت رحت المحطة النهاردة؟",
+          "file": "71_tk_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا؟ لأ.",
+          "file": "72_tk_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "التذكرة مكتوب عليها تسعة بالليل.",
+          "file": "73_tk_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "يمكن حد تاني.",
+          "file": "74_tk_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "المحطة بتقفل تسعة. أنا شفت الباب.",
+          "file": "75_tk_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش فاكر.",
+          "file": "76_tk_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إنت مش فاكر كتير النهاردة.",
+          "file": "77_tk_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "station_choice",
+      "trigger": "immediate",
+      "objective": "اسأله",
+      "lines": [],
+      "choice": [
+        {
+          "text": "إنت خايف من اللي جاي، ولا من اللي عملته؟",
+          "line": {
+            "who": "salma",
+            "text": "إنت خايف من اللي جاي، ولا من اللي عملته؟",
+            "file": "78_stc_1.wav"
+          }
+        },
+        {
+          "text": "ليه بتكدب عليّ؟",
+          "line": {
+            "who": "salma",
+            "text": "ليه بتكدب عليّ؟",
+            "file": "79_stc_2.wav"
+          }
+        }
+      ],
+      "after_choice": [
+        {
+          "who": "younes",
+          "text": "أنا مش كداب.",
+          "file": "80_stc_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا مقلتش كداب. أنا قلت إنك بتخبي.",
+          "file": "81_stc_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "لو عرفت، مش هتسامحيني.",
+          "file": "82_stc_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "جرب.",
+          "file": "83_stc_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "underpass",
+      "trigger": "player_reaches_underpass",
+      "objective": "روح ناحية النفق",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "النور هنا بيضعف.",
+          "file": "84_up_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "خلينا ماسكين الفانوس كويس.",
+          "file": "85_up_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "لو النور خلص، إحنا خلصنا.",
+          "file": "86_up_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "عشان كده أنا مش هسيبه.",
+          "file": "87_up_d.wav"
+        },
+        {
+          "who": "salma",
+          "text": "الريحة هنا أقوى. كأنه عدى من هنا قريب.",
+          "file": "88_up_e.wav",
+          "self": true
+        }
+      ]
+    },
+    {
+      "id": "ride_start",
+      "trigger": "player_reaches_carriage",
+      "objective": "اقعد قصاده",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "الباب اتقفل.",
+          "file": "89_rd_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "اقعد.",
+          "file": "90_rd_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إحنا رايحين فين؟",
+          "file": "91_rd_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "نفس المكان اللي إنت رايحه من غير ما تقولي.",
+          "file": "92_rd_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش فاهم.",
+          "file": "93_rd_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إنت فاهم. إنت بس مش عايز تقول.",
+          "file": "94_rd_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي ليه ماسكة في الموضوع ده؟",
+          "file": "95_rd_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "لأني وعدت أمك.",
+          "file": "96_rd_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "sleeve_find",
+      "trigger": "inspect_sleeve",
+      "objective": "افحص كمه",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "كمك ده فيه ريحة بنزين.",
+          "file": "97_sl_a.wav",
+          "self": true
+        },
+        {
+          "who": "salma",
+          "text": "إديني إيدك.",
+          "file": "98_sl_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "ليه؟",
+          "file": "99_sl_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "عشان أعرف إنت شلت البنزين بإيدك، ولا شفته بعيد.",
+          "file": "100_sl_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا ساعدت. بس مش أنا اللي خدته.",
+          "file": "101_sl_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "ساعدت مين؟",
+          "file": "102_sl_f.wav"
+        }
+      ]
+    },
+    {
+      "id": "ride_choice1",
+      "trigger": "immediate",
+      "objective": "اسأله عن المفتاح",
+      "lines": [],
+      "choice": [
+        {
+          "text": "إنت إديت المفتاح لمين؟",
+          "line": {
+            "who": "salma",
+            "text": "إنت إديت المفتاح لمين؟",
+            "file": "103_rc1_a.wav"
+          }
+        },
+        {
+          "text": "إنت عارف إن ده هيوصلنا فين؟",
+          "line": {
+            "who": "salma",
+            "text": "إنت عارف إن ده هيوصلنا فين؟",
+            "file": "104_rc1_b.wav"
+          }
+        }
+      ],
+      "after_choice": [
+        {
+          "who": "younes",
+          "text": "لواحد قابلته عند الباب.",
+          "file": "105_rc1_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إمتى؟",
+          "file": "106_rc1_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "قبل ما إنتي تيجي بساعة.",
+          "file": "107_rc1_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "يعني إنت كنت مستني حد.",
+          "file": "108_rc1_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا كنت مستني إن الموضوع يخلص قبل ما إنتي توصلي.",
+          "file": "109_rc1_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "الموضوع ده اسمه سرقة يا يونس.",
+          "file": "110_rc1_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "ride_choice2",
+      "trigger": "immediate",
+      "objective": "اسأله عن الراجل",
+      "lines": [],
+      "choice": [
+        {
+          "text": "الراجل ده قالك إيه بالظبط؟",
+          "line": {
+            "who": "salma",
+            "text": "الراجل ده قالك إيه بالظبط؟",
+            "file": "111_rc2_a.wav"
+          }
+        },
+        {
+          "text": "إنت خدت منه فلوس؟",
+          "line": {
+            "who": "salma",
+            "text": "إنت خدت منه فلوس؟",
+            "file": "112_rc2_b.wav"
+          }
+        }
+      ],
+      "after_choice": [
+        {
+          "who": "younes",
+          "text": "قال إنه هياخد البنزين بس.",
+          "file": "113_rc2_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "وإنت صدقته.",
+          "file": "114_rc2_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا خفت.",
+          "file": "115_rc2_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "كلنا خايفين. ده مش عذر.",
+          "file": "116_rc2_f.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إيه؟",
+          "file": "118_rc2_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "ride_end",
+      "trigger": "immediate",
+      "objective": "انزل عند الورشة",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "هو قالي إنه هيجي ياخده منك.",
+          "file": "119_re_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "وإنت ساكت من ساعتها.",
+          "file": "120_re_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش عارف أقولك إيه.",
+          "file": "121_re_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "قولي إنت عايز إيه. بعد كده هنشوف.",
+          "file": "122_re_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "shop_street",
+      "trigger": "player_reaches_shop",
+      "objective": "روح ناحية الورشة",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "الورشة مقفولة.",
+          "file": "123_sh_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "عارف. عشان كده إحنا واقفين هنا.",
+          "file": "124_sh_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي عايزة تشوفي إيه؟",
+          "file": "125_sh_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا عايزة أشوف هو باع كلامه بكام.",
+          "file": "126_sh_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش فاهم.",
+          "file": "127_sh_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "هتفهم لما نتكلم.",
+          "file": "128_sh_f.wav"
+        }
+      ]
+    },
+    {
+      "id": "receipt_find",
+      "trigger": "inspect_receipt",
+      "objective": "افحص الفاتورة",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "فاتورة. قزازتين بنزين، تمنية بالليل.",
+          "file": "129_rc_a.wav",
+          "self": true
+        },
+        {
+          "who": "salma",
+          "text": "إنت قلتلي إنك مشيت من البيت ستة.",
+          "file": "130_rc_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "مشيت من البيت الساعة ستة.",
+          "file": "131_rc_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "الفاتورة بتقول إن حد اشترى باسمك تمنية.",
+          "file": "132_rc_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش عارف حاجة عن الفاتورة دي.",
+          "file": "133_rc_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "طيب. هنشوف صاحب الورشة بيقول إيه.",
+          "file": "134_rc_f.wav"
+        }
+      ]
+    },
+    {
+      "id": "shop_choice",
+      "trigger": "immediate",
+      "objective": "اختار",
+      "lines": [],
+      "choice": [
+        {
+          "text": "تحب أرجع أسأله لوحده؟",
+          "line": {
+            "who": "salma",
+            "text": "تحب أرجع أسأله لوحده؟",
+            "file": "135_shc_a.wav"
+          }
+        },
+        {
+          "text": "ولا تحب تحكيلي قبل ما يسألني؟",
+          "line": {
+            "who": "salma",
+            "text": "ولا تحب تحكيلي قبل ما يسألني؟",
+            "file": "136_shc_b.wav"
+          }
+        }
+      ],
+      "after_choice": [
+        {
+          "who": "younes",
+          "text": "أنا كنت عايز الفلوس.",
+          "file": "137_shc_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "فلوس لإيه؟",
+          "file": "138_shc_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "عشان أسافر. أنا مش عايز أقعد هنا.",
+          "file": "139_shc_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "وإنت بعت البنزين عشان تسافر.",
+          "file": "140_shc_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا بعت حاجة مش بتاعتي.",
+          "file": "141_shc_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "لأ يا يونس. إنت بعت حاجة بتاعتنا كلنا.",
+          "file": "142_shc_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "walk_to_forest",
+      "trigger": "immediate",
+      "objective": "روح للنور",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "خلينا نمشي. النور مش هيقعد كتير.",
+          "file": "143_wf_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي هتعملي إيه؟",
+          "file": "144_wf_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "لسه مش عارفة.",
+          "file": "145_wf_c.wav"
+        }
+      ]
+    },
+    {
+      "id": "forest_path",
+      "trigger": "player_reaches_forest",
+      "objective": "روح للنور",
+      "lines": [
+        {
+          "who": "younes",
+          "text": "الشجر هنا بيخفي النور.",
+          "file": "145_fr_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "قرب مني.",
+          "file": "146_fr_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي خايفة؟",
+          "file": "147_fr_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا مش خايفة من الشجر.",
+          "file": "148_fr_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "من إيه يعني؟",
+          "file": "149_fr_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "من اللي هيفضل واقف جنبي لما النور يخلص.",
+          "file": "150_fr_f.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا هفضل.",
+          "file": "151_fr_g.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إنت قلت الكلمة دي قبل كده؟",
+          "file": "152_fr_h.wav"
+        }
+      ]
+    },
+    {
+      "id": "forest_choice",
+      "trigger": "immediate",
+      "objective": "اسأله",
+      "lines": [],
+      "after_choice": [
+        {
+          "who": "younes",
+          "text": "إنتي بتفكري كده عني؟",
+          "file": "155_fc_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا شفتك بتخبي. الخوف بيعمل كده في الناس.",
+          "file": "156_fc_d.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا مش عايز أموت.",
+          "file": "157_fc_e.wav"
+        },
+        {
+          "who": "salma",
+          "text": "ولا أنا. بس أنا مش هقتل حد عشان أعيش.",
+          "file": "158_fc_f.wav"
+        }
+      ]
+    },
+    {
+      "id": "forest_generator",
+      "trigger": "immediate",
+      "objective": "شوف المولد",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "المولد ده مش هيكمل ساعة.",
+          "file": "159_gen_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "لو حطينا اللي فاضل كله، يمكن يكمل.",
+          "file": "160_gen_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إحنا مش معانا غير حتة واحدة.",
+          "file": "161_gen_c.wav"
+        },
+        {
+          "who": "younes",
+          "text": "عشان كده أنا كنت عايز أمشي.",
+          "file": "162_gen_d.wav"
+        },
+        {
+          "who": "salma",
+          "text": "عشان كده إنت بعت البنزين.",
+          "file": "163_gen_e.wav"
+        }
+      ]
+    },
+    {
+      "id": "theft",
+      "trigger": "companion_outside_light_ring",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "فين البنزين؟",
+          "file": "07_theft_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "مش عارف… يمكن وقع مني في الطريق.",
+          "file": "08_theft_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "مفيش حاجة بتقع لوحدها يا يونس.",
+          "file": "09_theft_c.wav"
+        }
+      ],
+      "choice": [
+        {
+          "text": "افتح الشنطة",
+          "line": {
+            "who": "salma",
+            "text": "افتح الشنطة. دلوقتي.",
+            "file": "10_theft_c1.wav"
+          }
+        },
+        {
+          "text": "سيبه، كمّل",
+          "line": {
+            "who": "salma",
+            "text": "خلاص. كمّل، وهنتكلم على الباب.",
+            "file": "11_theft_c2.wav"
+          }
+        }
+      ],
+      "qte": true,
+      "qte_miss": {
+        "text": "إيدك اتلخبطت قبل ما تلحقه، ووقف هو في نص الحركة."
+      },
+      "objective": "اسأله عن البنزين"
+    },
+    {
+      "id": "door",
+      "trigger": "player_near_gate",
+      "objective": "سلّمه البنزين",
+      "do": [
+        "close_gate",
+        "lantern_low"
+      ],
+      "lines": [
+        {
+          "who": "salma",
+          "text": "الفانوس بيكمّش. اللي فاضل فيه يمكن ساعة.",
+          "file": "164_do_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "ساعة كفاية يا سلمى. إديني القزازة.",
+          "file": "165_do_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "خدها.",
+          "file": "166_do_c.wav"
+        },
+        {
+          "who": "younes",
+          "text": "إنتي مش زعلانة؟",
+          "file": "167_do_d.wav"
+        },
+        {
+          "who": "salma",
+          "text": "وعدت أمي إني أرجّعك حي. الوعد مش بيسألني زعلانة ولا لأ.",
+          "file": "168_do_e.wav"
+        },
+        {
+          "who": "younes",
+          "text": "خلاص. إحنا الاتنين هنخرج.",
+          "file": "169_do_f.wav"
+        }
+      ]
+    },
+    {
+      "id": "evidence_1",
+      "trigger": "immediate",
+      "objective": "شوف هو بيعمل إيه في البنزين",
+      "do": [
+        "pour_on"
+      ],
+      "lines": [
+        {
+          "who": "salma",
+          "text": "بيحط البنزين في قزازته، مش في الفانوس.",
+          "file": "170_ev1_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "يونس، إنت بتعمل إيه؟",
+          "file": "170_ev1_a2.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا بحافظ عليه. لو حطيناه كله، خلص في نص ساعة.",
+          "file": "171_ev1_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "الفانوس هو اللي بينوّر يا يونس.",
+          "file": "172_ev1_c.wav"
+        },
+        {
+          "who": "younes",
+          "text": "وأنا اللي عايز أوصل. نفس الحاجة.",
+          "file": "173_ev1_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "evidence_2",
+      "trigger": "player_reaches_gate",
+      "objective": "امشي وراه للبوابة",
+      "do": [
+        "pour_off"
+      ],
+      "lines": [
+        {
+          "who": "younes",
+          "text": "أنا لوحدي. الست دي مش معايا.",
+          "file": "174_ev2_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "أنا واقفة جنبك يا يونس.",
+          "file": "175_ev2_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "قلت كده عشان يفتحوا. مش أكتر.",
+          "file": "176_ev2_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "عشان يفتحوا لك إنت.",
+          "file": "177_ev2_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "evidence_3",
+      "trigger": "inspect_receipt",
+      "objective": "افحص الفاتورة",
+      "lines": [
+        {
+          "who": "salma",
+          "text": "الفاتورة دي فيها اسمك. إنت باعت البنزين قبل ما نخرج.",
+          "file": "178_ev3_a.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا كنت هقولك.",
+          "file": "179_ev3_b.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إمتى؟ بعد ما النور يخلص؟",
+          "file": "180_ev3_c.wav"
+        },
+        {
+          "who": "younes",
+          "text": "أنا خفت يا سلمى. أنا مش قد اللي إنتي قدّه.",
+          "file": "181_ev3_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "after_door",
+      "trigger": "immediate",
+      "objective": "قرر: تسلّمه الباقي، ولا تمشي بيه",
+      "lines": [],
+      "choice": [
+        {
+          "text": "فاضل حتة بنزين واحدة. وأنا اللي هقرر فيها.",
+          "line": {
+            "who": "salma",
+            "text": "فاضل حتة بنزين واحدة. وأنا اللي هقرر فيها.",
+            "file": "182_ch_a.wav"
+          }
+        },
+        {
+          "text": "أنا شفت كل حاجة. ومش هنسى.",
+          "line": {
+            "who": "salma",
+            "text": "أنا شفت كل حاجة. ومش هنسى.",
+            "file": "182_ch_b.wav"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ending_give",
+      "trigger": "chose_give",
+      "objective": "",
+      "do": [
+        "lantern_lower"
+      ],
+      "final": true,
+      "lines": [
+        {
+          "who": "younes",
+          "text": "إنتي لسه بتديني؟",
+          "file": "183_eg_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "النور مش ملكي. بس أنا اللي هختار مين يمشي فيه.",
+          "file": "184_eg_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "وأنا مش هستاهل.",
+          "file": "185_eg_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "عارفة. ومش عشان تستاهل.",
+          "file": "186_eg_d.wav"
+        }
+      ]
+    },
+    {
+      "id": "ending_refuse",
+      "trigger": "chose_refuse",
+      "objective": "",
+      "final": true,
+      "lines": [
+        {
+          "who": "younes",
+          "text": "يا سلمى… متسيبيش.",
+          "file": "187_er_a.wav"
+        },
+        {
+          "who": "salma",
+          "text": "إنت بعت النور قبل ما نبدأ.",
+          "file": "188_er_b.wav"
+        },
+        {
+          "who": "younes",
+          "text": "وأنا هموت في الضلمة.",
+          "file": "189_er_c.wav"
+        },
+        {
+          "who": "salma",
+          "text": "وأنا هعيش وأنا عارفة إني سبتك. ده اللي هشيله.",
+          "file": "190_er_d.wav"
+        }
+      ]
+    }
+  ],
+  "line_count": 108,
+  "prologue": [
+    {
+      "who": "narrator",
+      "text": "قبل ما تبدأ الحكاية، لازم تعرف مين سلمى.",
+      "file": "pro_01.wav"
+    },
+    {
+      "who": "narrator",
+      "text": "سلمى اتربت في محطة بنزين. أبوها كان بيقفل مخزن البنزين كل ليلة قبل ما ينام، وكان بيقول لها إن النور أمانة.",
+      "file": "pro_02.wav"
+    },
+    {
+      "who": "narrator",
+      "text": "كبرت وهي شايلة المكان معاه، لحد ما بقى المكان مسؤوليتها لوحدها.",
+      "file": "pro_03.wav"
+    },
+    {
+      "who": "narrator",
+      "text": "ومعاها يونس، أخوها الصغير، وهي اللي بتراعيه.",
+      "file": "pro_04.wav"
+    },
+    {
+      "who": "narrator",
+      "text": "وبعدين النور قطع. من أيام مفيش نور، والبلد كلها مستنية.",
+      "file": "pro_05.wav"
+    },
+    {
+      "who": "narrator",
+      "text": "النهاردة بالليل، سلمى ويونس قاعدين في المحطة، ومعاهم فانوس واحد، وهو آخر حاجة بتنوّر.",
+      "file": "pro_06.wav"
+    },
+    {
+      "who": "narrator",
+      "text": "من هنا، الكلام بقى عليك، وكل حاجة تقولها هي اللي بتحصل.",
+      "file": "pro_07.wav"
+    }
+  ]
+}
