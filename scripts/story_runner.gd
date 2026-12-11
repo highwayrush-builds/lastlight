@@ -498,10 +498,13 @@ func _title_card() -> void:
 	title.add_theme_constant_override("outline_size", 8)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(title)
-	var t := create_tween()
-	t.tween_interval(1.3)
-	t.tween_property(holder, "modulate:a", 0.0, 0.7)
-	await t.finished
+	# timers, not a tween: a tween bound to a node that is not yet in the tree
+	# never runs, and the card then stands on screen for ever
+	await get_tree().create_timer(1.3).timeout
+	var steps := 14
+	for i in steps:
+		holder.modulate.a = 1.0 - float(i + 1) / float(steps)
+		await get_tree().create_timer(0.05).timeout
 	holder.queue_free()
 
 
