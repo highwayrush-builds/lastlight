@@ -931,6 +931,12 @@ func _build_picture_layer() -> void:
 	layer.add_child(_pic_in)
 	_pic_in.resized.connect(func() -> void:
 		_pic_in.pivot_offset = _pic_in.size * 0.5)
+	# the world behind the frame is never seen in picture mode, so it does not need
+	# to be drawn at all: on a machine without a GPU that is the whole frame rate
+	if is_inside_tree() and get_viewport() != null:
+		var vp := get_viewport()
+		if "disable_3d" in vp:
+			vp.set("disable_3d", true)
 
 
 func _build_picture_map() -> void:
