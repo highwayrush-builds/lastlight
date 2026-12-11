@@ -701,15 +701,19 @@ func _dress_materials() -> void:
 	concrete.roughness_texture = load("res://assets/gen/concrete_rgh.jpg")
 	concrete.roughness = 0.92
 	concrete.uv1_triplanar = true
-	concrete.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	concrete.uv1_scale = Vector3(1.7, 1.7, 1.7)
 	concrete.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var rust := StandardMaterial3D.new()
-	rust.albedo_color = Color(0.55, 0.38, 0.28)
-	rust.albedo_texture = load("res://assets/gen/rust_alb.jpg")
-	rust.roughness = 0.85
-	rust.metallic = 0.35
+	rust.albedo_color = Color(0.34, 0.33, 0.32)
+	rust.albedo_texture = load("res://assets/gen/concrete_alb.jpg")
+	rust.normal_enabled = true
+	rust.normal_texture = load("res://assets/gen/concrete_nrm.jpg")
+	rust.normal_scale = 0.6
+	rust.roughness_texture = load("res://assets/gen/concrete_rgh.jpg")
+	rust.roughness = 0.55
+	rust.metallic = 0.45
 	rust.uv1_triplanar = true
-	rust.uv1_scale = Vector3(0.7, 0.7, 0.7)
+	rust.uv1_scale = Vector3(2.4, 2.4, 2.4)
 	rust.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_dress_children(self, concrete, rust)
 
