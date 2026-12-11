@@ -177,17 +177,17 @@ func _build_ui() -> void:
 	_settings_btn.pressed.connect(_toggle_settings)
 	ui.add_child(_settings_btn)
 
-	var quit_btn := Button.new()
-	quit_btn.text = "خروج"
-	quit_btn.focus_mode = Control.FOCUS_NONE
-	quit_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	quit_btn.offset_left = -110.0
-	quit_btn.offset_top = 16.0
-	quit_btn.offset_right = -18.0
-	quit_btn.offset_bottom = 62.0
-	_style_top_button(quit_btn)
-	quit_btn.pressed.connect(func() -> void: get_tree().quit())
-	ui.add_child(quit_btn)
+	var quit_top := Button.new()
+	quit_top.text = "خروج"
+	quit_top.focus_mode = Control.FOCUS_NONE
+	quit_top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	quit_top.offset_left = -110.0
+	quit_top.offset_top = 16.0
+	quit_top.offset_right = -18.0
+	quit_top.offset_bottom = 62.0
+	_style_top_button(quit_top)
+	quit_top.pressed.connect(func() -> void: get_tree().quit())
+	ui.add_child(quit_top)
 
 	_settings_panel = PanelContainer.new()
 	_settings_panel.visible = false
@@ -516,16 +516,21 @@ func _opening_picture() -> void:
 ## The overlay has to read on a phone as well as on this screen: every fixed
 ## pixel size below is multiplied by this, from the height of the window.
 func _ui_scale() -> float:
-	var h := 600.0
-	if is_inside_tree():
-		h = maxf(get_viewport_rect().size.y, 1.0)
-	return clampf(h / 600.0, 0.62, 1.5)
+	return clampf(_vp_size().y / 600.0, 0.62, 1.5)
+
+
+## The size of the window, from the viewport this node is in. Guarded: the
+## runner asks for this before it is inside the tree in some runs.
+func _vp_size() -> Vector2:
+	if is_inside_tree() and get_viewport() != null:
+		return get_viewport().get_visible_rect().size
+	return Vector2(960, 600)
 
 
 ## Put the subtitle band and the choice column where they belong for the current
 ## window, so a narrow screen keeps the words inside the frame.
 func _layout_ui() -> void:
-	var vp := get_viewport_rect().size if is_inside_tree() else Vector2(960, 600)
+	var vp := _vp_size()
 	var s := _ui_scale()
 	if sub_label:
 		var side := maxf(vp.x * 0.07, 18.0)
@@ -568,6 +573,7 @@ func _title_card() -> void:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(title)
 	var prompt: Label = null
+	var hand: Control = null
 	if OS.has_feature("web") and not _auto:
 		prompt = Label.new()
 		prompt.text = "المس الشاشة للبدء"
@@ -583,7 +589,7 @@ func _title_card() -> void:
 		prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		prompt.offset_top = int(150 * _ui_scale())
 		holder.add_child(prompt)
-		var hand := Control.new()
+		hand = Control.new()
 		hand.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hand.draw.connect(func() -> void:
@@ -1321,7 +1327,7 @@ func _ask(options: Array) -> Dictionary:
 	var picked := -1
 	for i in options.size():
 		# The option IS the line he says: no label, no hint of what follows.
-		var vpw := get_viewport_rect().size.x
+		var vpw := _vp_size().x
 		var s := _ui_scale()
 		var b := UI.button(str(options[i].get("line", {}).get("text", "")), int(clampf(22.0 * s, 15.0, 30.0)), 0)
 		# never wider than the window it has to fit in: a fixed width is a clipped
