@@ -46,6 +46,7 @@ var _prologue_skip := false
 var _skip_btn: Button = null
 var _film: VideoStreamPlayer = null
 var _pic_mode := false
+var _blur_mat: ShaderMaterial = null
 var _pic_rect: TextureRect = null
 var _pic_tween: Tween = null
 var _file_to_pic: Dictionary = {}
@@ -984,6 +985,33 @@ func _play_prologue() -> void:
 		_skip_btn.visible = false
 
 
+func _blur_material() -> ShaderMaterial:
+	if _blur_mat != null:
+		return _blur_mat
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform sampler2D screen_texture : hint_screen_texture, filter_linear;
+uniform float blur_px = 2.2;
+uniform float darken = 0.18;
+void fragment() {
+	vec2 t = SCREEN_PIXEL_SIZE * blur_px;
+	vec4 c = texture(screen_texture, SCREEN_UV) * 0.28;
+	c += texture(screen_texture, SCREEN_UV + vec2(t.x, 0.0)) * 0.09;
+	c += texture(screen_texture, SCREEN_UV + vec2(-t.x, 0.0)) * 0.09;
+	c += texture(screen_texture, SCREEN_UV + vec2(0.0, t.y)) * 0.09;
+	c += texture(screen_texture, SCREEN_UV + vec2(0.0, -t.y)) * 0.09;
+	c += texture(screen_texture, SCREEN_UV + t) * 0.09;
+	c += texture(screen_texture, SCREEN_UV - t) * 0.09;
+	c += texture(screen_texture, SCREEN_UV + vec2(t.x, -t.y)) * 0.09;
+	c += texture(screen_texture, SCREEN_UV + vec2(-t.x, t.y)) * 0.09;
+	COLOR = vec4(c.rgb * (1.0 - darken), 1.0);
+}
+"""
+	_blur_mat = ShaderMaterial.new()
+	_blur_mat.shader = sh
+	return _blur_mat
+
+
 func _ask(options: Array) -> Dictionary:
 	choice_box.visible = true
 	if _pic_mode and not options.is_empty():
@@ -999,7 +1027,7 @@ func _ask(options: Array) -> Dictionary:
 		# The option IS the line he says: no label, no hint of what follows.
 		var b := UI.button(str(options[i].get("line", {}).get("text", "")), 22, 640)
 		var plate := StyleBoxFlat.new()
-		plate.bg_color = Color(0.02, 0.02, 0.03, 0.62)
+		plate.bg_color = Color(0.02, 0.02, 0.03, 0.72)
 		plate.set_corner_radius_all(10)
 		plate.content_margin_left = 18
 		plate.content_margin_right = 18
@@ -1009,7 +1037,16 @@ func _ask(options: Array) -> Dictionary:
 			b.add_theme_stylebox_override(st, plate)
 		var idx := i
 		b.pressed.connect(func() -> void: picked = idx)
-		choice_box.add_child(b)
+		# a little blur under the plate, so the words do not sit on the wet
+		# reflections at phone size; the plate still does the darkening
+		var wrap := MarginContainer.new()
+		var blur := ColorRect.new()
+		blur.set_anchors_preset(Control.PRESET_FULL_RECT)
+		blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		blur.material = _blur_material()
+		wrap.add_child(blur)
+		wrap.add_child(b)
+		choice_box.add_child(wrap)
 	if _auto:
 		# a measured run picks the first option on its own after a short beat; it
 		# must not depend on the input path or on the player node existing
