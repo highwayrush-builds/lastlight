@@ -68,6 +68,7 @@ func _ready() -> void:
 		if a.begins_with("--story="):
 			Session.story_id = a.split("=")[1]
 	_build_world()
+	_build_grade()
 	_build_hud()
 	_spawn_players()
 	# stills are taken by the Shotter autoload, which is the only node that owns
@@ -279,9 +280,9 @@ func _start_story() -> void:
 		# carry a readable pool down a 60 m road, so it reaches further than the
 		# survival version and throws more light than a match.
 		if humans[0].lantern_light:
-			humans[0].lantern_light.light_energy = 4.2
-			humans[0].lantern_light.omni_range = 5.5
-			humans[0].lantern_light.omni_attenuation = 2.4
+			humans[0].lantern_light.light_energy = 5.4
+			humans[0].lantern_light.omni_range = 4.0
+			humans[0].lantern_light.omni_attenuation = 3.2
 			humans[0].lantern_light.shadow_enabled = true
 			humans[0].lantern_light.light_color = Color(1.0, 0.72, 0.42)
 	for c in gen.get_children():
@@ -317,7 +318,7 @@ func _start_story() -> void:
 	# more of the work than the lantern so nothing outside the pool is a void.
 	for n in get_children():
 		if n is WorldEnvironment and n.environment:
-			n.environment.ambient_light_energy = 0.10
+			n.environment.ambient_light_energy = 0.18
 			n.environment.ambient_light_color = Color(0.20, 0.24, 0.36)
 			n.environment.fog_density = 0.030
 			n.environment.volumetric_fog_density = 0.020
@@ -351,8 +352,8 @@ func _build_world() -> void:
 	e.ssao_radius = 1.4
 	e.ssao_intensity = 1.6
 	e.glow_enabled = true
-	e.glow_intensity = 0.85
-	e.glow_bloom = 0.12
+	e.glow_intensity = 1.0
+	e.glow_bloom = 0.30
 	e.glow_hdr_threshold = 0.85
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	# desktop-only effects: these do nothing in the Compatibility renderer
@@ -384,6 +385,9 @@ func _build_world() -> void:
 	gnd_mat.set_shader_parameter("tex_color", load("res://assets/gen/asphalt_alb.jpg"))
 	gnd_mat.set_shader_parameter("tex_normal", load("res://assets/gen/asphalt_nrm.jpg"))
 	gnd_mat.set_shader_parameter("tex_rough", load("res://assets/gen/asphalt_rgh.jpg"))
+	gnd_mat.set_shader_parameter("tint", Color(0.30, 0.31, 0.33))
+	gnd_mat.set_shader_parameter("scale_a", 0.26)
+	gnd_mat.set_shader_parameter("lamp_gain", 1.7)
 	ground.material_override = gnd_mat
 	add_child(ground)
 
@@ -397,8 +401,8 @@ func _build_world() -> void:
 	add_child(floor_body)
 
 	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.42, 0.54, 0.90)
-	moon.light_energy = 0.35
+	moon.light_color = Color(0.40, 0.52, 0.95)
+	moon.light_energy = 0.95
 	moon.rotation_degrees = Vector3(-38, 148, 0)
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 70.0
@@ -743,6 +747,22 @@ func _dress_children(n: Node, concrete: Material, rust: Material) -> void:
 		_dress_children(c, concrete, rust)
 
 
+func _build_grade() -> void:
+	# one full-screen pass: vignette, grain, cool shadows against the warm lantern
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/grade.gdshader")
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	rect.material = cm
+	layer.add_child(rect)
+	add_child(layer)
+
+
 func _build_hud() -> void:
 	panel_layer = CanvasLayer.new()
 	add_child(panel_layer)
@@ -974,7 +994,7 @@ func _animate() -> void:
 			gnd_mat.set_shader_parameter("lamp_xz", Vector2(lp.x, lp.z))
 			var hand_held: bool = Session.story_id != "" and not humans.is_empty() and humans[0].lantern
 			# a lantern in the hand throws a small pool, not a floodlight
-			gnd_mat.set_shader_parameter("lamp_r", 6.0 if hand_held else light_radius())
+			gnd_mat.set_shader_parameter("lamp_r", 2.6 if hand_held else light_radius())
 			gnd_mat.set_shader_parameter("lamp_intensity", inten * 0.5 if hand_held else inten)
 			gnd_mat.set_shader_parameter("lamp_flicker", clampf(flick, 0.6, 1.1))
 	if "--speedtest" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 2:

@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 
 uniform vec4 tint : source_color = vec4(1.0, 0.70, 0.34, 1.0);
-uniform float base_intensity = 1.6;
+uniform float base_intensity = 0.85;
 uniform float flicker_speed = 6.0;
 
 float hash(float n) {

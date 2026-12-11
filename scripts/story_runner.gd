@@ -68,6 +68,11 @@ func _ready() -> void:
 	_build_ui()
 	_load_story()
 	_spawn_companion()
+	if "--subtest" in OS.get_cmdline_user_args():
+		# a known string with a number in it: if the run is reversed, the digits
+		# land on the wrong side of the name and the still shows it
+		_show_line("salma", "سلمى ١٢٣ بتقول: النور رجع الساعة ٩.")
+		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--demo="):
 			# a still of one spoken line exactly as the game shows it: the real
