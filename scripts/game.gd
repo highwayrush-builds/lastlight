@@ -279,9 +279,11 @@ func _start_story() -> void:
 		# carry a readable pool down a 60 m road, so it reaches further than the
 		# survival version and throws more light than a match.
 		if humans[0].lantern_light:
-			humans[0].lantern_light.light_energy = 3.1
-			humans[0].lantern_light.omni_range = 13.0
-			humans[0].lantern_light.omni_attenuation = 1.5
+			humans[0].lantern_light.light_energy = 4.2
+			humans[0].lantern_light.omni_range = 5.5
+			humans[0].lantern_light.omni_attenuation = 2.4
+			humans[0].lantern_light.shadow_enabled = true
+			humans[0].lantern_light.light_color = Color(1.0, 0.72, 0.42)
 	for c in gen.get_children():
 		if c is MeshInstance3D or c is GPUParticles3D or c is Sprite3D:
 			c.visible = false
@@ -309,11 +311,11 @@ func _start_story() -> void:
 	# more of the work than the lantern so nothing outside the pool is a void.
 	for n in get_children():
 		if n is WorldEnvironment and n.environment:
-			n.environment.ambient_light_energy = 0.85
+			n.environment.ambient_light_energy = 0.10
 			n.environment.ambient_light_color = Color(0.20, 0.24, 0.36)
-			n.environment.fog_density = 0.008
-			n.environment.volumetric_fog_density = 0.006
-			n.environment.tonemap_exposure = 0.95
+			n.environment.fog_density = 0.030
+			n.environment.volumetric_fog_density = 0.020
+			n.environment.tonemap_exposure = 1.05
 			n.environment.ssao_intensity = 1.1
 	for n in get_children():
 		if n is DirectionalLight3D:
@@ -343,7 +345,7 @@ func _build_world() -> void:
 	e.ssao_radius = 1.4
 	e.ssao_intensity = 1.6
 	e.glow_enabled = true
-	e.glow_intensity = 0.45
+	e.glow_intensity = 0.85
 	e.glow_bloom = 0.12
 	e.glow_hdr_threshold = 0.85
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
@@ -390,7 +392,7 @@ func _build_world() -> void:
 
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.42, 0.54, 0.90)
-	moon.light_energy = 1.15
+	moon.light_energy = 0.35
 	moon.rotation_degrees = Vector3(-38, 148, 0)
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 70.0
