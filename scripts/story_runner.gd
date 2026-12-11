@@ -982,14 +982,19 @@ func _play_prologue() -> void:
 		ui.move_child(_film, 1)
 		voice.volume_db = 3.0
 		_film.play()
+		print("LLFILM start stream=", _film.stream, " playing=", _film.is_playing())
 		# the texture takes a moment to come up on a weak machine: the voice waits
 		# for the picture, never the other way round
 		for i in 4:
 			await get_tree().process_frame
+		print("LLFILM after4 playing=", _film.is_playing(), " tex=", _film.get_video_texture(), " len=", _film.get_stream_length())
 	for ln in lines:
 		if _prologue_skip:
 			break
 		var st := _load_line(str(ln.get("file", "")))
+		# the prologue is written on the screen too: he cannot follow a voice and a
+		# moving picture at the same time without the words under it
+		_show_line(str(ln.get("who", "")), str(ln.get("text", "")))
 		if st:
 			voice.stream = st
 			voice.play()
@@ -1002,6 +1007,7 @@ func _play_prologue() -> void:
 		if _prologue_skip:
 			break
 		await get_tree().create_timer(0.45).timeout
+	_clear_line()
 	voice.stop()
 	voice.volume_db = 0.0
 	if has_film and not _prologue_skip and _film and _film.is_playing():
