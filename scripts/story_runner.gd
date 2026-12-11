@@ -451,8 +451,27 @@ func _spawn_companion() -> void:
 	game.add_child(companion)
 
 
+func _opening_picture() -> void:
+	# the game opens on a picture, never on the 3D world: the prologue plays over
+	# the first frame of the story, and the film, when it is there, plays over it
+	if not _pic_mode:
+		return
+	for ln in (story.get("prologue", []) if story is Dictionary else []):
+		var f := str(ln.get("file", ""))
+		if _file_to_pic.has(f):
+			_set_picture_for(f)
+			return
+	for b in beats:
+		for l in b.get("lines", []):
+			var f2 := str(l.get("file", ""))
+			if _file_to_pic.has(f2):
+				_set_picture_for(f2)
+				return
+
+
 func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
+	_opening_picture()
 	_fade_from_black(0.6)
 	await _play_prologue()
 	for i in beats.size():
