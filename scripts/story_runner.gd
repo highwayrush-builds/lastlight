@@ -56,6 +56,7 @@ var _pic_gen := 0
 var _air_by_beat: Dictionary = {}
 var _missing_said: Dictionary = {}
 var _tapped := false
+var _line_advance := false
 var _pic_tween: Tween = null
 var _file_to_pic: Dictionary = {}
 var _settings_btn: Button = null
@@ -148,11 +149,12 @@ func _build_ui() -> void:
 	_skip_btn.text = "تخطي  ✕"
 	_skip_btn.visible = false
 	_skip_btn.focus_mode = Control.FOCUS_NONE
-	_skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_skip_btn.offset_left = -170.0
-	_skip_btn.offset_top = 18.0
-	_skip_btn.offset_right = -18.0
-	_skip_btn.offset_bottom = 66.0
+	_skip_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_skip_btn.offset_left = 18.0
+	_skip_btn.offset_top = 16.0
+	_skip_btn.offset_right = 168.0
+	_skip_btn.offset_bottom = 62.0
+	_style_top_button(_skip_btn)
 	_skip_btn.pressed.connect(func() -> void:
 		_prologue_skip = true
 		voice.stop()
@@ -161,16 +163,31 @@ func _build_ui() -> void:
 	ui.add_child(_skip_btn)
 
 	# settings: the way out, always reachable
+	# the two ways out, labelled and in the corner he will look at: a glyph in a
+	# corner is not a control he can find when the game is new to him
 	_settings_btn = Button.new()
-	_settings_btn.text = "⚙"
+	_settings_btn.text = "إعدادات"
 	_settings_btn.focus_mode = Control.FOCUS_NONE
-	_settings_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_settings_btn.offset_left = 18.0
-	_settings_btn.offset_top = 18.0
-	_settings_btn.offset_right = 70.0
-	_settings_btn.offset_bottom = 70.0
+	_settings_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_settings_btn.offset_left = -196.0
+	_settings_btn.offset_top = 16.0
+	_settings_btn.offset_right = -18.0
+	_settings_btn.offset_bottom = 62.0
+	_style_top_button(_settings_btn)
 	_settings_btn.pressed.connect(_toggle_settings)
 	ui.add_child(_settings_btn)
+
+	var quit_btn := Button.new()
+	quit_btn.text = "خروج"
+	quit_btn.focus_mode = Control.FOCUS_NONE
+	quit_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	quit_btn.offset_left = -110.0
+	quit_btn.offset_top = 16.0
+	quit_btn.offset_right = -18.0
+	quit_btn.offset_bottom = 62.0
+	_style_top_button(quit_btn)
+	quit_btn.pressed.connect(func() -> void: get_tree().quit())
+	ui.add_child(quit_btn)
 
 	_settings_panel = PanelContainer.new()
 	_settings_panel.visible = false
@@ -1034,8 +1051,12 @@ func _say(line: Dictionary) -> void:
 			# playthrough must not stall because the audio device is a dummy.
 			var limit_ms := int(length * 1000.0) + 900
 			var t0 := Time.get_ticks_msec()
-			while voice.playing and (Time.get_ticks_msec() - t0) < limit_ms:
+			_line_advance = false
+			while voice.playing and not _line_advance and (Time.get_ticks_msec() - t0) < limit_ms:
 				await get_tree().process_frame
+			if _line_advance:
+				# he touched the picture: the line ends here, the next one starts
+				voice.stop()
 	else:
 		# No recording: keep the pacing honest instead of skipping the beat.
 		if _auto:
@@ -1044,6 +1065,22 @@ func _say(line: Dictionary) -> void:
 		await get_tree().create_timer(secs).timeout
 	_clear_line()
 	_set_heads(true)
+
+
+## A corner control has to read over a night picture: warm text on a dark plate,
+## in the same face as the story.
+func _style_top_button(b: Button) -> void:
+	b.add_theme_font_override("font", load("res://assets/fonts/Cairo.ttf"))
+	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84, 0.96))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.02, 0.02, 0.03, 0.66)
+	plate.set_corner_radius_all(9)
+	plate.content_margin_left = 14
+	plate.content_margin_right = 14
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, plate)
 
 
 func _show_line(who: String, text: String) -> void:
@@ -1218,8 +1255,12 @@ func _play_prologue() -> void:
 			voice.play()
 			var limit_ms := int(st.get_length() * 1000.0) + 500
 			var t0 := Time.get_ticks_msec()
-			while voice.playing and not _prologue_skip and (Time.get_ticks_msec() - t0) < limit_ms:
+			_line_advance = false
+			while voice.playing and not _prologue_skip and not _line_advance \
+					and (Time.get_ticks_msec() - t0) < limit_ms:
 				await get_tree().process_frame
+			if _line_advance:
+				voice.stop()
 		else:
 			await get_tree().create_timer(2.0).timeout
 		if _prologue_skip:
@@ -1378,6 +1419,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventMouseButton \
 			or (event is InputEventKey and event.pressed):
 		_tapped = true
+		# a touch on the picture moves the story on by one line: the frame answers
+		# him instead of sitting there until the voice runs out
+		_line_advance = true
 
 
 func _process(delta: float) -> void:
