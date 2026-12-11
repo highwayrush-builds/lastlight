@@ -50,6 +50,9 @@ var _film: VideoStreamPlayer = null
 var _pic_mode := false
 var _blur_mat: ShaderMaterial = null
 var _pic_rect: TextureRect = null
+var _pic_in: TextureRect = null
+var _pic_gen := 0
+var _air_by_beat: Dictionary = {}
 var _pic_tween: Tween = null
 var _file_to_pic: Dictionary = {}
 var _settings_btn: Button = null
@@ -560,6 +563,12 @@ func _run() -> void:
 			# ending beat is the one this path takes
 			continue
 		_set_mission(str(beat.get("objective", "")))
+		# the beat opens on the place, not on a face: the wide holds for a breath
+		# and then dissolves into the first line's frame
+		for airp in _air_by_beat.get(i, []):
+			_mark("air " + str(airp).get_file())
+			_show_picture_path(str(airp), 0.8)
+			await get_tree().create_timer(1.6).timeout
 		_beat_actions(beat)
 		for line in beat.get("lines", []):
 			await _say(line)
@@ -811,6 +820,17 @@ func _build_picture_layer() -> void:
 	layer.add_child(_pic_rect)
 	_pic_rect.resized.connect(func() -> void:
 		_pic_rect.pivot_offset = _pic_rect.size * 0.5)
+	# the incoming frame fades in on top of the one that is leaving, so a change
+	# of picture is a dissolve and never a cut
+	_pic_in = TextureRect.new()
+	_pic_in.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pic_in.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pic_in.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_pic_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pic_in.modulate.a = 0.0
+	layer.add_child(_pic_in)
+	_pic_in.resized.connect(func() -> void:
+		_pic_in.pivot_offset = _pic_in.size * 0.5)
 
 
 func _build_picture_map() -> void:
@@ -823,6 +843,21 @@ func _build_picture_map() -> void:
 		var f: String = str(map[lid])
 		if ResourceLoader.exists("res://assets/pictures/" + f):
 			_file_to_pic[str(lid) + ".wav"] = "res://assets/pictures/" + f
+	_air_by_beat.clear()
+	var allmap: Dictionary = preload("res://scripts/picture_map.gd").MAP
+	for k in allmap.keys():
+		var ks := str(k)
+		if not ks.begins_with("b") or not ("_air_" in ks):
+			continue
+		var airp := "res://assets/pictures/" + str(allmap[k])
+		if not ResourceLoader.exists(airp):
+			continue
+		var bnum := int(ks.substr(1, 2)) - 1
+		if bnum < 0:
+			continue
+		if not _air_by_beat.has(bnum):
+			_air_by_beat[bnum] = []
+		_air_by_beat[bnum].append(airp)
 	if story is Dictionary:
 		var beats: Array = story.get("beats", [])
 		for i in beats.size():
@@ -843,24 +878,59 @@ func _build_picture_map() -> void:
 					_file_to_pic[f2] = ""
 
 
-func _set_picture_for(fname: String) -> void:
+func _set_picture_for(fname: String, fade := 0.7) -> void:
 	if not _pic_mode or _pic_rect == null:
 		return
 	var path: String = str(_file_to_pic.get(fname, ""))
 	if path == "" or not ResourceLoader.exists(path):
 		# the frames stop at beat 8: keep the last picture up and let the line play
 		return
-	var tex: Texture2D = load(path)
-	if tex == null:
+	_show_picture_path(path, fade)
+
+
+## The one place a picture goes up: the new frame fades in over the old one. The
+## fade is counted by the clock, so a slow machine gets a slow dissolve rather
+## than a frozen one.
+func _show_picture_path(path: String, fade := 0.7) -> void:
+	if not _pic_mode or _pic_rect == null or _pic_in == null:
 		return
-	if _pic_rect.texture != tex:
-		_pic_rect.texture = tex
-		# a slow push in, restarted per picture, so no two frames sit dead still
-		_pic_rect.scale = Vector2.ONE
-		if _pic_tween and _pic_tween.is_valid():
-			_pic_tween.kill()
-		_pic_tween = create_tween()
-		_pic_tween.tween_property(_pic_rect, "scale", Vector2(1.055, 1.055), 11.0)
+	var tex: Texture2D = load(path)
+	if tex == null or _pic_rect.texture == tex:
+		return
+	_pic_gen += 1
+	var gen := _pic_gen
+	# one push at a time: a tween left running on the back rect would fight the
+	# new one for the same scale property
+	if _pic_tween and _pic_tween.is_valid():
+		_pic_tween.kill()
+	_pic_in.texture = tex
+	_pic_in.modulate.a = 0.0
+	_pic_in.scale = Vector2.ONE
+	_pic_in.pivot_offset = _pic_in.size * 0.5
+	# a slow push in, restarted per picture, so no two frames sit dead still
+	var push := create_tween()
+	push.tween_property(_pic_in, "scale", Vector2(1.055, 1.055), 11.0)
+	var t0 := Time.get_ticks_msec()
+	var ms := int(maxf(fade, 0.0) * 1000.0)
+	while ms > 0:
+		var e := Time.get_ticks_msec() - t0
+		if gen != _pic_gen or e >= ms:
+			break
+		_pic_in.modulate.a = float(e) / float(ms)
+		await get_tree().process_frame
+	if gen != _pic_gen:
+		return
+	_pic_in.modulate.a = 1.0
+	# hand the frame to the front rect; both show the same picture at this
+	# instant, so the hand-over cannot be seen
+	_pic_rect.texture = tex
+	_pic_rect.modulate.a = 1.0
+	_pic_rect.scale = _pic_in.scale
+	if _pic_tween and _pic_tween.is_valid():
+		_pic_tween.kill()
+	_pic_tween = push
+	_pic_in.modulate.a = 0.0
+	_pic_in.texture = null
 
 
 func _say(line: Dictionary) -> void:
