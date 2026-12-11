@@ -566,6 +566,18 @@ func _title_card() -> void:
 		prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		prompt.offset_top = int(150 * _ui_scale())
 		holder.add_child(prompt)
+		var hand := Control.new()
+		hand.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hand.draw.connect(func() -> void:
+			var sc := _ui_scale()
+			var cx := hand.size.x * 0.5
+			var cy := hand.size.y * 0.5 + 132.0 * sc
+			var w := 13.0 * sc
+			hand.draw_colored_polygon(
+				PackedVector2Array([Vector2(cx - w, cy), Vector2(cx + w, cy), Vector2(cx, cy + w * 1.5)]),
+				Color(0.95, 0.9, 0.8, 0.8)))
+		holder.add_child(hand)
 	# timers, not a tween: a tween bound to a node that is not yet in the tree
 	# never runs, and the card then stands on screen for ever
 	_mark("title shown")
@@ -577,6 +589,7 @@ func _title_card() -> void:
 			await get_tree().process_frame
 		_mark("gate: tapped=%s after %d ms" % [str(_tapped), Time.get_ticks_msec() - wt])
 		prompt.queue_free()
+		if hand: hand.queue_free()
 	# counted in seconds of real time, not in frames: a fade built out of a chain
 	# of timers needs one frame per step, so on a slow machine a two second fade
 	# takes minutes. The clock here is Time, not the frame count.
@@ -694,6 +707,13 @@ func _lantern(energy: float, reach: float) -> void:
 
 
 func _wait_trigger(kind: String) -> bool:
+	# In picture mode the world behind the frame is never seen, so a beat that
+	# waits for the player to walk somewhere or inspect something can never be
+	# satisfied: the story would stand still for ever. The picture carries that
+	# beat instead, and the only things the player does are the choices and the
+	# two letter prompts.
+	if _pic_mode:
+		return true
 	match kind:
 		"start":
 			return true
