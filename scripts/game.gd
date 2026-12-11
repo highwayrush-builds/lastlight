@@ -301,16 +301,19 @@ func _start_story() -> void:
 	if exit_gate:
 		exit_gate.position = Places.GATE
 	Town.build(self)
+	# the town is built here, after the ready-time material pass, so it needs its
+	# own pass: a blockout is exactly what an undressed surface looks like
+	_dress_materials()
 	# Story mode lights the town: the night stays dark, but the places have to be
 	# readable when he walks into them. Exposure up, fog down, and the moon does
 	# more of the work than the lantern so nothing outside the pool is a void.
 	for n in get_children():
 		if n is WorldEnvironment and n.environment:
-			n.environment.ambient_light_energy = 2.3
+			n.environment.ambient_light_energy = 0.85
 			n.environment.ambient_light_color = Color(0.20, 0.24, 0.36)
 			n.environment.fog_density = 0.008
 			n.environment.volumetric_fog_density = 0.006
-			n.environment.tonemap_exposure = 1.08
+			n.environment.tonemap_exposure = 0.95
 			n.environment.ssao_intensity = 1.1
 	for n in get_children():
 		if n is DirectionalLight3D:
@@ -360,7 +363,7 @@ func _build_world() -> void:
 	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.16, 0.20, 0.32)
-	e.ambient_light_energy = 1.15
+	e.ambient_light_energy = 0.55
 	env.environment = e
 	add_child(env)
 
@@ -370,9 +373,9 @@ func _build_world() -> void:
 	ground.mesh = pm
 	gnd_mat = ShaderMaterial.new()
 	gnd_mat.shader = load("res://shaders/ground.gdshader")
-	gnd_mat.set_shader_parameter("tex_color", load("res://assets/ground_color_512.jpg"))
-	gnd_mat.set_shader_parameter("tex_normal", load("res://assets/ground_normal_512.jpg"))
-	gnd_mat.set_shader_parameter("tex_rough", load("res://assets/ground_rough_512.jpg"))
+	gnd_mat.set_shader_parameter("tex_color", load("res://assets/gen/asphalt_alb.jpg"))
+	gnd_mat.set_shader_parameter("tex_normal", load("res://assets/gen/asphalt_nrm.jpg"))
+	gnd_mat.set_shader_parameter("tex_rough", load("res://assets/gen/asphalt_rgh.jpg"))
 	ground.material_override = gnd_mat
 	add_child(ground)
 
@@ -387,7 +390,7 @@ func _build_world() -> void:
 
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.42, 0.54, 0.90)
-	moon.light_energy = 1.9
+	moon.light_energy = 1.15
 	moon.rotation_degrees = Vector3(-38, 148, 0)
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 70.0
@@ -683,6 +686,50 @@ func _spawn_monster(path: String = "", pmode: int = 0) -> void:
 	monsters.append(m)
 
 # ------------------------------------------------------------------ hud
+
+func _dress_materials() -> void:
+	# every untextured surface gets a real PBR set: a flat colour is what makes a
+	# blockout read as a student project, whatever the light does. Two shared
+	# materials, not one per object: on a CPU rasteriser every unique material is
+	# another shader to compile, and that stalls the first frame for minutes.
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.52, 0.51, 0.49)
+	concrete.albedo_texture = load("res://assets/gen/concrete_alb.jpg")
+	concrete.normal_enabled = true
+	concrete.normal_texture = load("res://assets/gen/concrete_nrm.jpg")
+	concrete.normal_scale = 0.9
+	concrete.roughness_texture = load("res://assets/gen/concrete_rgh.jpg")
+	concrete.roughness = 0.92
+	concrete.uv1_triplanar = true
+	concrete.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	concrete.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var rust := StandardMaterial3D.new()
+	rust.albedo_color = Color(0.55, 0.38, 0.28)
+	rust.albedo_texture = load("res://assets/gen/rust_alb.jpg")
+	rust.roughness = 0.85
+	rust.metallic = 0.35
+	rust.uv1_triplanar = true
+	rust.uv1_scale = Vector3(0.7, 0.7, 0.7)
+	rust.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_dress_children(self, concrete, rust)
+
+
+func _dress_children(n: Node, concrete: Material, rust: Material) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			var mi := c as MeshInstance3D
+			var m = mi.material_override
+			if m is StandardMaterial3D:
+				var sm := m as StandardMaterial3D
+				var col := sm.albedo_color
+				var grey := maxf(col.r, maxf(col.g, col.b)) - minf(col.r, minf(col.g, col.b)) < 0.07
+				if sm.albedo_texture == null and grey and not sm.emission_enabled:
+					if sm.metallic > 0.25:
+						mi.material_override = rust
+					else:
+						mi.material_override = concrete
+		_dress_children(c, concrete, rust)
+
 
 func _build_hud() -> void:
 	panel_layer = CanvasLayer.new()
