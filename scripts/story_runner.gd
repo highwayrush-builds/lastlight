@@ -33,6 +33,7 @@ var _auto := false
 var _auto_target: Vector3 = Vector3.ZERO
 var _auto_choice: int = 0
 var _record := false
+var _hold := 1.2
 var _auto_t0: float = 0.0
 var _auto_pick: float = -1.0
 var mission_label: Label
@@ -65,6 +66,8 @@ func _ready() -> void:
 		if a == "--auto2":
 			_auto = true
 			_auto_choice = 1
+		if a.begins_with("--hold="):
+			_hold = float(a.split("=")[1])
 		if a == "--record":
 			# a demo run: no prologue, and every choice stands long enough to be
 			# read on screen before the run picks the first option by itself
@@ -1047,7 +1050,7 @@ func _ask(options: Array) -> Dictionary:
 		# the choice sits on its own frame: the player picks on that picture
 		_set_picture_for(str(options[0].get("line", {}).get("file", "")))
 	if _auto:
-		_auto_pick = 5.0 if _record else 1.2
+		_auto_pick = 5.0 if _record else _hold
 	for c in choice_box.get_children():
 		c.queue_free()
 	var result: Dictionary = {}
@@ -1079,7 +1082,7 @@ func _ask(options: Array) -> Dictionary:
 	if _auto:
 		# a measured run picks the first option on its own after a short beat; it
 		# must not depend on the input path or on the player node existing
-		await get_tree().create_timer(5.0 if _record else 1.2).timeout
+		await get_tree().create_timer(5.0 if _record else _hold).timeout
 		picked = _auto_choice
 	while picked < 0:
 		await get_tree().process_frame
