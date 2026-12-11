@@ -276,6 +276,22 @@ func _start_story() -> void:
 	# The generator is gone: the light comes from the lantern in his hand.
 	if not humans.is_empty():
 		humans[0].attach_lantern()
+		# the player never walks in a story, so a held hand in the corner is a
+		# severed finger and nothing else: the prop goes, the light stays
+		if humans[0].hands:
+			humans[0].hands.visible = false
+		if humans[0].lantern:
+			for c in humans[0].lantern.find_children("*", "MeshInstance3D", true, false):
+				(c as MeshInstance3D).visible = false
+		# the generator's bulb and halo ride the lantern's position in a story;
+		# with the prop gone they would be a glowing ball on the ground
+		if gen:
+			for c in gen.find_children("*", "MeshInstance3D", true, false):
+				(c as MeshInstance3D).visible = false
+		# the additive light ring follows the lamp too; on a still it is a white
+		# blob lying on the ground
+		if light_ring:
+			light_ring.visible = false
 		# Story mode is a walk through a town, not a dark room: the lantern has to
 		# carry a readable pool down a 60 m road, so it reaches further than the
 		# survival version and throws more light than a match.
@@ -348,7 +364,7 @@ func _build_world() -> void:
 	e.fog_aerial_perspective = 0.4
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 0.88
-	e.ssao_enabled = true
+	e.ssao_enabled = false
 	e.ssao_radius = 1.4
 	e.ssao_intensity = 1.6
 	e.glow_enabled = true
@@ -357,9 +373,9 @@ func _build_world() -> void:
 	e.glow_hdr_threshold = 0.85
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	# desktop-only effects: these do nothing in the Compatibility renderer
-	e.ssr_enabled = true
+	e.ssr_enabled = false
 	e.ssr_max_steps = 40
-	e.volumetric_fog_enabled = true
+	e.volumetric_fog_enabled = false
 	e.volumetric_fog_density = 0.014
 	e.volumetric_fog_albedo = Color(0.62, 0.66, 0.78)
 	e.volumetric_fog_emission = Color(0.02, 0.025, 0.04)
@@ -727,10 +743,16 @@ func _dress_materials() -> void:
 	rust.uv1_triplanar = true
 	rust.uv1_scale = Vector3(2.4, 2.4, 2.4)
 	rust.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	_dress_children(self, concrete, rust)
+	var variants: Array = []
+	for i in 2:
+		var v := concrete.duplicate() as StandardMaterial3D
+		v.uv1_scale = Vector3(1.7 + float(i) * 0.9, 1.7 + float(i) * 0.9, 1.7 + float(i) * 0.9)
+		v.albedo_color = Color(0.52 - float(i) * 0.02, 0.51 - float(i) * 0.02, 0.49 - float(i) * 0.015)
+		variants.append(v)
+	_dress_children(self, variants, rust)
 
 
-func _dress_children(n: Node, concrete: Material, rust: Material) -> void:
+func _dress_children(n: Node, variants: Array, rust: Material) -> void:
 	for c in n.get_children():
 		if c is MeshInstance3D:
 			var mi := c as MeshInstance3D
@@ -743,8 +765,10 @@ func _dress_children(n: Node, concrete: Material, rust: Material) -> void:
 					if sm.metallic > 0.25:
 						mi.material_override = rust
 					else:
-						mi.material_override = concrete
-		_dress_children(c, concrete, rust)
+						# rotate the scale by position so no two walls tile alike
+						var k := int(absf(mi.global_position.x * 3.0 + mi.global_position.z * 7.0 + mi.global_position.y * 11.0)) % 4
+						mi.material_override = variants[k]
+		_dress_children(c, variants, rust)
 
 
 func _build_grade() -> void:

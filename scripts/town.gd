@@ -87,9 +87,15 @@ static func _bulb(parent: Node3D, pos: Vector3, col: Color, size := 0.3) -> void
 
 static func _street_lamp(parent: Node3D, pos: Vector3, ang: float) -> void:
 	var post := _mat(Color(0.18, 0.18, 0.19), 0.7, 0.6)
+	var iron := _mat(Color(0.10, 0.10, 0.11), 0.62, 0.7)
+	# a base, so the post stands on the ground instead of floating over it
+	_cyl(parent, pos + Vector3(0.0, 0.16, 0.0), 0.30, 0.32, iron)
+	_cyl(parent, pos + Vector3(0.0, 0.42, 0.0), 0.20, 0.24, iron)
 	_cyl(parent, pos + Vector3(0.0, 2.1, 0.0), 0.09, 4.2, post)
-	_prop(parent, pos + Vector3(0.0, 4.15, 0.0), Vector3(0.7, 0.16, 0.5), ang, post)
-	_bulb(parent, pos + Vector3(0.0, 4.02, 0.0), Color(1.0, 0.80, 0.52), 0.13)
+	# the head is a dark hood with a warm lens under it, not a white bar
+	_prop(parent, pos + Vector3(0.0, 4.15, 0.0), Vector3(0.62, 0.14, 0.44), ang, iron)
+	_prop(parent, pos + Vector3(0.0, 4.05, 0.0), Vector3(0.46, 0.05, 0.30), ang, _glow(Color(1.0, 0.72, 0.40), 1.4))
+	_bulb(parent, pos + Vector3(0.0, 3.98, 0.0), Color(1.0, 0.72, 0.42), 0.09)
 	_lamp(parent, pos + Vector3(0.0, 3.9, 0.0), Color(1.0, 0.78, 0.50), 3.8, 18.0)
 
 ## A standing man, roughly 1.8 m, built from primitives. The head is its own
