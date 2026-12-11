@@ -85,6 +85,11 @@ func _ready() -> void:
 	if "--pictures" in OS.get_cmdline_user_args() or OS.has_feature("web"):
 		_pic_mode = true
 		_build_picture_layer()
+	if "--nopics" in OS.get_cmdline_user_args():
+		# a measurement run: the story without the picture layer, so the cost of
+		# the pictures can be separated from the cost of the story
+		_pic_mode = false
+	_mark("ready pic=%s" % str(_pic_mode))
 	_load_story()
 	if _pic_mode:
 		_build_picture_map()
@@ -310,6 +315,10 @@ func _build_ui() -> void:
 	ui.add_child(sub_label)
 
 
+func _mark(m: String) -> void:
+	push_warning("TMARK %s %d" % [m, Time.get_ticks_msec()])
+
+
 func _demo_line(fname: String) -> void:
 	_set_picture_for(fname)
 	fade.color = Color(0, 0, 0, 0)
@@ -500,12 +509,21 @@ func _title_card() -> void:
 	holder.add_child(title)
 	# timers, not a tween: a tween bound to a node that is not yet in the tree
 	# never runs, and the card then stands on screen for ever
-	await get_tree().create_timer(1.3).timeout
-	var steps := 14
-	for i in steps:
-		holder.modulate.a = 1.0 - float(i + 1) / float(steps)
-		await get_tree().create_timer(0.05).timeout
+	_mark("title shown")
+	# counted in seconds of real time, not in frames: a fade built out of a chain
+	# of timers needs one frame per step, so on a slow machine a two second fade
+	# takes minutes. The clock here is Time, not the frame count.
+	var t0 := Time.get_ticks_msec()
+	var hold_ms := 1300
+	var fade_ms := 700
+	while true:
+		var e := Time.get_ticks_msec() - t0
+		if e >= hold_ms + fade_ms:
+			break
+		holder.modulate.a = 1.0 if e < hold_ms else 1.0 - float(e - hold_ms) / float(fade_ms)
+		await get_tree().process_frame
 	holder.queue_free()
+	_mark("title cleared")
 
 
 func _run() -> void:
@@ -513,8 +531,10 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	_opening_picture()
 	_fade_from_black(0.6)
+	_mark("entering prologue")
 	if not _record:
 		await _play_prologue()
+	_mark("prologue done")
 	for i in beats.size():
 		beat_i = i
 		var beat: Dictionary = beats[i]
@@ -1016,7 +1036,10 @@ func _play_prologue() -> void:
 		print("LLFILM start stream=", _film.stream, " playing=", _film.is_playing())
 		# the texture takes a moment to come up on a weak machine: the voice waits
 		# for the picture, never the other way round
-		for i in 4:
+		# wait for the first decoded frame, by the clock, never a fixed number of
+		# frames: four frames on a slow box is forty seconds of nothing
+		var wt0 := Time.get_ticks_msec()
+		while _film.get_video_texture() == null and (Time.get_ticks_msec() - wt0) < 2000:
 			await get_tree().process_frame
 		print("LLFILM after4 playing=", _film.is_playing(), " tex=", _film.get_video_texture(), " len=", _film.get_stream_length())
 	for ln in lines:
@@ -1026,6 +1049,7 @@ func _play_prologue() -> void:
 		# the prologue is written on the screen too: he cannot follow a voice and a
 		# moving picture at the same time without the words under it
 		_show_line(str(ln.get("who", "")), str(ln.get("text", "")))
+		_mark("prologue line %s" % str(ln.get("file", "")))
 		if st:
 			voice.stream = st
 			voice.play()
@@ -1042,10 +1066,9 @@ func _play_prologue() -> void:
 	voice.stop()
 	voice.volume_db = 0.0
 	if has_film and not _prologue_skip and _film and _film.is_playing():
-		var guard := 0
-		while _film.is_playing() and guard < 6000:
+		var fcap := Time.get_ticks_msec() + int((_film.get_stream_length() + 5.0) * 1000.0)
+		while _film.is_playing() and Time.get_ticks_msec() < fcap:
 			await get_tree().process_frame
-			guard += 1
 	if _film:
 		_film.stop()
 		_film.queue_free()
