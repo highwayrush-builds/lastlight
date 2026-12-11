@@ -32,6 +32,7 @@ var _playing := false
 var _auto := false
 var _auto_target: Vector3 = Vector3.ZERO
 var _auto_choice: int = 0
+var _record := false
 var _auto_t0: float = 0.0
 var _auto_pick: float = -1.0
 var mission_label: Label
@@ -64,6 +65,11 @@ func _ready() -> void:
 		if a == "--auto2":
 			_auto = true
 			_auto_choice = 1
+		if a == "--record":
+			# a demo run: no prologue, and every choice stands long enough to be
+			# read on screen before the run picks the first option by itself
+			_auto = true
+			_record = true
 	# a measurement run can be sped up: timers scale, the reported seconds are
 	# wall clock, so the real length is the printed number times the factor
 	for a in OS.get_cmdline_user_args():
@@ -473,7 +479,8 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	_opening_picture()
 	_fade_from_black(0.6)
-	await _play_prologue()
+	if not _record:
+		await _play_prologue()
 	for i in beats.size():
 		beat_i = i
 		var beat: Dictionary = beats[i]
@@ -952,7 +959,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _play_prologue() -> void:
 	var lines: Array = story.get("prologue", []) if story is Dictionary else []
 	var film_path := "res://assets/video/prologue.ogv"
-	var has_film := ResourceLoader.exists(film_path)
+	# a stills/recording run can ask for the prologue on pictures alone
+	var has_film := ResourceLoader.exists(film_path) and not ("--nofilm" in OS.get_cmdline_user_args())
 	if lines.is_empty() and not has_film:
 		return
 	_prologue_skip = false
@@ -1039,7 +1047,7 @@ func _ask(options: Array) -> Dictionary:
 		# the choice sits on its own frame: the player picks on that picture
 		_set_picture_for(str(options[0].get("line", {}).get("file", "")))
 	if _auto:
-		_auto_pick = 1.2
+		_auto_pick = 5.0 if _record else 1.2
 	for c in choice_box.get_children():
 		c.queue_free()
 	var result: Dictionary = {}
@@ -1071,7 +1079,7 @@ func _ask(options: Array) -> Dictionary:
 	if _auto:
 		# a measured run picks the first option on its own after a short beat; it
 		# must not depend on the input path or on the player node existing
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(5.0 if _record else 1.2).timeout
 		picked = _auto_choice
 	while picked < 0:
 		await get_tree().process_frame
